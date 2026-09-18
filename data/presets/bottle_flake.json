@@ -1,0 +1,23 @@
+{
+  "id": "bottle_flake",
+  "display_name": "Amorphised bottle flake (the easy case)",
+  "note": "Clean, undyed, unblended, amorphised bottle flake processed near PET's glass transition. This is what today's best enzymes were engineered for, and it is included as the CONTRAST: 98% of recycled polyester comes from bottles, not clothes. It is also the reference scenario for the LCA regression identity, where every feedstock modulation is 1.0 by construction.",
+  "spec": {
+    "polymer": "PET",
+    "crystallinity_pct": 10.0,
+    "dye_load_pct_owf": 0.0,
+    "blend_pet_fraction": 1.0,
+    "process_temp_c": 72.0,
+    "process_ph": 8.0,
+    "particle_size_mm": 2.0,
+    "pretreatment": "amorphised",
+    "throughput_t_per_yr": 100000.0
+  },
+  "field_notes": {
+    "crystallinity_pct": "Amorphised. LCC-ICCG achieves about 90% depolymerisation in roughly 10 h on amorphised flake at 72 C (Tournier et al., Nature 580, 2020).",
+    "dye_load_pct_owf": "Zero. Clean flake.",
+    "blend_pet_fraction": "1.0 - no cotton, no blend.",
+    "process_temp_c": "72 C, at PET's glass transition, where chain mobility rises sharply and hydrolysis is fastest.",
+    "pretreatment": "amorphised - the pretreatment step that makes this feedstock easy and that textile waste cannot cheaply receive."
+  }
+}

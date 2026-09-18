@@ -1,0 +1,95 @@
+{
+  "schema_version": "1",
+  "model_version": "1.0.0",
+  "note": "Coefficients for score/feedstock.py. ALMOST EVERY ONE IS AN ASSUMPTION, and each says so in its own source field. There is no published functional form for enzymatic depolymerisation of dyed polycotton, because nobody has done it at scale. Assumptions are legitimate in a scenario model; an assumption that LOOKS like a citation is not, which is why source is mandatory and why the UI renders assumptions in amber.",
+  "what_this_is": "A monotonic, transparent scoring function over the feedstock spec. It is NOT a kinetic model and makes no rate prediction. Its only job is to order candidate variants sensibly for a given operating point, and to move that order when the operating point moves.",
+  "what_this_is_not": "Not a prediction of conversion, yield, rate or titre. No number it produces is a physical quantity with units.",
+
+  "physical_anchors": {
+    "pet_glass_transition_c": {
+      "value": 70.0,
+      "source": "PET glass transition is approximately 70 C; chain mobility rises sharply above it, which is why amorphised flake is processed near 72 C (Tournier et al., Nature 580:216-219, 2020, doi:10.1038/s41586-020-2149-4).",
+      "is_assumption": false
+    },
+    "blend_is_a_yield_ceiling": {
+      "value": true,
+      "source": "Definitional, not fitted: cotton is not a substrate for a PET hydrolase, so the non-PET mass fraction cannot be converted at all. blend_pet_fraction multiplies the score directly rather than entering a penalty term.",
+      "is_assumption": false
+    }
+  },
+
+  "accessibility": {
+    "crystallinity_decay_k": {
+      "value": 2.4,
+      "unit": "dimensionless",
+      "source": "ASSUMPTION - not literature-derived. Sets how sharply accessibility falls with crystalline fraction. Chosen so that 10% crystallinity (amorphised flake) scores near 0.79 and 40% (drawn fibre) near 0.38, a roughly two-fold spread across the realistic range. The DIRECTION is well established - crystalline domains are not accessible to the enzyme - the magnitude is not."
+    },
+    "tg_softening": {
+      "value": 0.55,
+      "unit": "fraction",
+      "source": "ASSUMPTION - not literature-derived. Fraction of the crystallinity penalty that is relieved as process temperature approaches the glass transition. Encodes the real and well-supported effect that hydrolysis is much faster near Tg; the size of the relief is assumed."
+    },
+    "particle_size_k": {
+      "value": 0.18,
+      "unit": "1/mm",
+      "source": "ASSUMPTION - not literature-derived. Surface-area-to-mass proxy: smaller particles expose more substrate. A crude stand-in for a specific surface area term."
+    }
+  },
+
+  "thermal": {
+    "scaffold_topt_c": {
+      "value": 40.0,
+      "source": "Wild-type IsPETase optimum temperature 40 C, Tm 46.8 C (Liu et al., Front Bioeng Biotechnol 11:1263996, 2023, doi:10.3389/fbioe.2023.1263996, Table 2). Read from the scaffold library at run time; this value is the fallback.",
+      "is_assumption": false
+    },
+    "topt_shift_per_designability": {
+      "value": 6.0,
+      "unit": "C per unit designability score",
+      "source": "ASSUMPTION - not literature-derived, AND THE MOST CONSEQUENTIAL ONE IN THE FILE. It converts a ProteinMPNN designability score into a shift in effective optimum temperature, which is how a variant's properties interact with the operating point at all. Set so that a strongly favoured substitution buys a few degrees rather than tens. Engineered PET hydrolases really do gain large margins - DuraPETase gains about 31 C over ten mutations - but attributing degrees to a single designability score is an assumption, not a measurement."
+    },
+    "above_optimum_width_c": {
+      "value": 12.0,
+      "unit": "C",
+      "source": "ASSUMPTION - not literature-derived. Width of the Gaussian fall-off ABOVE the effective optimum, where the enzyme unfolds."
+    },
+    "below_optimum_width_c": {
+      "value": 26.0,
+      "unit": "C",
+      "source": "ASSUMPTION - not literature-derived. Fall-off BELOW the optimum is deliberately gentler than above it: running an enzyme cold makes it slow, running it hot makes it dead. The asymmetry is the defensible part; the widths are not."
+    }
+  },
+
+  "chemical": {
+    "dye_load_k": {
+      "value": 0.22,
+      "unit": "1/(% owf)",
+      "source": "ASSUMPTION - not literature-derived. Penalty for disperse dye and finishing agents, which can adsorb to the enzyme and occlude the substrate surface. Direction is supported; magnitude is assumed."
+    },
+    "ph_optimum": {
+      "value": 8.0,
+      "source": "ASSUMPTION - not literature-derived. Cutinase-family PET hydrolases are generally run mildly alkaline."
+    },
+    "ph_width": {
+      "value": 1.6,
+      "source": "ASSUMPTION - not literature-derived."
+    }
+  },
+
+  "variant_interaction": {
+    "active_site_shell_A": {
+      "value": 10.0,
+      "unit": "angstrom",
+      "source": "ASSUMPTION - not literature-derived. CA-CA radius within which a mutation is treated as substrate-facing, so that fouling terms (dye load, crystallinity) weigh on it more heavily than on a distal surface mutation."
+    },
+    "active_site_fouling_weight": {
+      "value": 0.35,
+      "unit": "fraction",
+      "source": "ASSUMPTION - not literature-derived. How much extra a substrate-facing mutation is penalised under fouling conditions. This term plus topt_shift_per_designability are the ONLY two variant-by-spec interactions in the model, and they are what make the ranking - not just the scores - move when the operating point moves."
+    }
+  },
+
+  "stability_stand_in": {
+    "source_objective": "mpnn_unconditional",
+    "note": "PHASE 3 ONLY. ProteinMPNN designability is used as the stand-in for thermostability, because score/stability.py does not exist until Phase 4. It measures how well a residue fits its structural environment, NOT catalytic activity and NOT free energy. Labelled as a proxy everywhere it surfaces, and replaced in Phase 4."
+  }
+}

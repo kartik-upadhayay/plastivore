@@ -1,0 +1,25 @@
+{
+  "id": "panipat",
+  "display_name": "Panipat post-consumer textile",
+  "note": "Dyed, cotton-blended, high-crystallinity post-consumer textile: the waste stream this project exists for, and the one mechanical recycling cannot recover polyester from. These values are REPRESENTATIVE OPERATING INPUTS chosen to describe that stream, not measurements of a particular consignment. Every one is judge-adjustable, which is the point: a preset is a starting position, not a claim.",
+  "spec": {
+    "polymer": "PET",
+    "crystallinity_pct": 38.0,
+    "dye_load_pct_owf": 2.5,
+    "blend_pet_fraction": 0.65,
+    "process_temp_c": 50.0,
+    "process_ph": 8.0,
+    "particle_size_mm": 5.0,
+    "pretreatment": "none",
+    "throughput_t_per_yr": 100000.0
+  },
+  "field_notes": {
+    "crystallinity_pct": "Drawn polyester fibre is substantially more crystalline than bottle preform. Untreated, and deliberately so: this is the condition that defeats mechanical recycling.",
+    "dye_load_pct_owf": "Disperse-dyed fabric, on weight of fibre. Non-zero is the whole difficulty; bottle flake is effectively zero.",
+    "blend_pet_fraction": "Polycotton. Cotton is not a substrate for a PET hydrolase, so it both dilutes and physically obstructs the accessible polyester.",
+    "process_temp_c": "A mild-process assumption, well below PET's glass transition of about 70 C. Raising it toward Tg is exactly the trade-off the Pareto front is for.",
+    "particle_size_mm": "Shredded fabric rather than milled flake.",
+    "pretreatment": "none - amorphisation is the expensive step this route is trying to avoid.",
+    "throughput_t_per_yr": "100,000 t/yr is the reference plant scale used throughout, and the figure the published annual interval is computed at."
+  }
+}

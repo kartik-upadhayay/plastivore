@@ -1,0 +1,398 @@
+"""The spine. `python -m plastivore.cli design ...`
+
+Phase 3's go/no-go. Layer A comes from the cache; EVERYTHING ELSE IS
+RECOMPUTED, every run, with no caching and no memoisation on this path.
+
+Run it twice with one feedstock number changed and the ranking moves. Run it
+twice with the same numbers and the ranking is identical but the timing is
+not. Both of those are the point.
+
+stdlib argparse rather than a CLI framework: one command, nothing to install,
+nothing to fail at the venue.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+from plastivore.cache.provenance import ProvenanceLog
+from plastivore.lca.model import LcaModel
+from plastivore.models.esm import percentile_of
+from plastivore.registry import scaffolds
+from plastivore.score.combine import (
+    ADDITIVITY_CAVEAT,
+    Candidate,
+    generate_combinations,
+    generate_singles,
+    variant_sequence,
+)
+from plastivore.score.feedstock import FeedstockModel
+from plastivore.score.intrinsic import IntrinsicScorer
+from plastivore.score.pareto import pareto, select_top_k
+from plastivore.types import FeedstockSpec, Polymer, Pretreatment
+
+
+# --------------------------------------------------------------------------
+# Input
+# --------------------------------------------------------------------------
+
+
+def load_spec(path: Path) -> tuple[FeedstockSpec, str]:
+    """Load a preset. Every field is judge-adjustable, so every field is Layer B."""
+    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    spec_d = d.get("spec", d)
+    spec = FeedstockSpec(
+        polymer=Polymer(spec_d.get("polymer", "PET")),
+        crystallinity_pct=float(spec_d["crystallinity_pct"]),
+        dye_load_pct_owf=float(spec_d["dye_load_pct_owf"]),
+        blend_pet_fraction=float(spec_d["blend_pet_fraction"]),
+        process_temp_c=float(spec_d["process_temp_c"]),
+        process_ph=float(spec_d.get("process_ph", 8.0)),
+        particle_size_mm=float(spec_d.get("particle_size_mm", 1.0)),
+        pretreatment=Pretreatment(spec_d.get("pretreatment", "none")),
+        throughput_t_per_yr=float(spec_d.get("throughput_t_per_yr", 100_000.0)),
+    )
+    return spec, d.get("display_name", Path(path).stem)
+
+
+def apply_overrides(spec: FeedstockSpec, overrides: list[str]) -> FeedstockSpec:
+    """`--set crystallinity_pct=15`. This is how a judge moves a slider."""
+    if not overrides:
+        return spec
+    values = spec.as_dict()
+    for item in overrides:
+        if "=" not in item:
+            raise SystemExit(f"--set expects field=value, got {item!r}")
+        key, raw = item.split("=", 1)
+        key = key.strip()
+        if key not in FeedstockSpec.field_names():
+            raise SystemExit(
+                f"unknown feedstock field {key!r}. "
+                f"Known: {sorted(FeedstockSpec.field_names())}"
+            )
+        values[key] = raw.strip()
+    return FeedstockSpec(
+        polymer=Polymer(values["polymer"]),
+        crystallinity_pct=float(values["crystallinity_pct"]),
+        dye_load_pct_owf=float(values["dye_load_pct_owf"]),
+        blend_pet_fraction=float(values["blend_pet_fraction"]),
+        process_temp_c=float(values["process_temp_c"]),
+        process_ph=float(values["process_ph"]),
+        particle_size_mm=float(values["particle_size_mm"]),
+        pretreatment=Pretreatment(values["pretreatment"]),
+        throughput_t_per_yr=float(values["throughput_t_per_yr"]),
+    )
+
+
+# --------------------------------------------------------------------------
+# The design run
+# --------------------------------------------------------------------------
+
+
+def run_design(
+    scaffold_id: str,
+    spec: FeedstockSpec,
+    *,
+    top_k: int = 10,
+    include_combinations: bool = True,
+) -> dict:
+    s = scaffolds.get(scaffold_id)
+    scorer = IntrinsicScorer()
+    fm = FeedstockModel.load()
+    lca = LcaModel.load()
+
+    # ---- Layer A: resident or computed once. Not timed as Layer B. -------
+    # Fetched ONCE and indexed in memory afterwards. Going back through the
+    # cache per candidate would be about 10,000 SQLite lookups and blob reads
+    # for a single run -- correct, but it would put disk I/O inside the Layer B
+    # timing and make the "under 150 ms" target meaningless.
+    lp_esm = scorer.esm_log_probs(scaffold_id)
+    lp_mpnn = scorer.mpnn_log_probs(scaffold_id)
+    geo_block = scorer.geometry_block(scaffold_id)
+
+    from plastivore.models.esm import CANONICAL_AA
+    from plastivore.models.mpnn import MPNN_ALPHABET
+    from plastivore.score.intrinsic import GEOMETRY_ROWS
+
+    geo_lookup = {
+        int(geo_block[0, i]): {
+            name: float(geo_block[r, i]) for r, name in enumerate(GEOMETRY_ROWS)
+        }
+        for i in range(geo_block.shape[1])
+    }
+    mpnn_row = {r.author_num: i for i, r in enumerate(s.numbering.residues)}
+
+    def esm_at(pos: int, mt: str) -> float:
+        i = s.esm_index(pos)
+        wt = s.esm_sequence[i]
+        return float(lp_esm[i, CANONICAL_AA.index(mt)]
+                     - lp_esm[i, CANONICAL_AA.index(wt)])
+
+    def mpnn_at(pos: int, mt: str) -> float:
+        i = mpnn_row[pos]
+        wt = s.numbering.residues[i].one_letter
+        return float(lp_mpnn[i, MPNN_ALPHABET.index(mt)]
+                     - lp_mpnn[i, MPNN_ALPHABET.index(wt)])
+
+    coverage = scorer.covered_positions(scaffold_id)
+    esm_positions = coverage["esm2_masked_marginal"]
+    mpnn_positions = coverage["mpnn_unconditional"]
+    intersection = sorted(esm_positions & mpnn_positions)
+    dropped = len(esm_positions - mpnn_positions)
+
+    # ---- Layer B begins. Everything below is recomputed every run. -------
+    t0 = time.perf_counter()
+
+    singles = generate_singles(
+        positions=intersection,
+        sequence_at=lambda p: s.esm_sequence[s.esm_index(p)],
+        esm_score=esm_at,
+        mpnn_score=mpnn_at,
+        geometry_at=lambda p: geo_lookup[p],
+    )
+    candidates: list[Candidate] = list(singles)
+    if include_combinations:
+        candidates += generate_combinations(singles)
+
+    esm_all = [c.esm_score for c in candidates]
+
+    rows = []
+    for c in candidates:
+        fit = fm.fit(
+            spec,
+            designability=c.mpnn_score,
+            triad_distance_A=c.min_triad_distance_A,
+        )
+        rows.append((c, fit))
+
+    obj = np.array([[c.esm_score, fit] for c, fit in rows], dtype=np.float64)
+    res = pareto(
+        obj,
+        higher_is_better=[True, True],
+        dropped_for_coverage=dropped * 19,
+        dropped_reasons={
+            "no resolved structure (ProteinMPNN cannot score)": dropped * 19
+        },
+    )
+    chosen = select_top_k(res, top_k)
+
+    shortlist = []
+    for rank_i, idx in enumerate(chosen, start=1):
+        c, fit = rows[idx]
+        # One Monte Carlo per variant, then scaled. Calling scenario_annual()
+        # separately would re-run the same 20,000 draws for no new information.
+        interval = lca.scenario_per_tonne(spec, recoverable_fraction=fit)
+        annual = lca.scale_to_annual(interval, spec.throughput_t_per_yr)
+        shortlist.append(
+            {
+                "variant_id": f"PV-{rank_i:03d}",
+                "candidate": c,
+                "fit": fit,
+                "esm_percentile": percentile_of(esm_all, c.esm_score),
+                "pareto_rank": int(res.ranks[idx]),
+                "crowding": float(res.crowding[idx]),
+                "co2e_per_tonne": interval,
+                "co2e_annual": annual,
+                "is_knee": res.knee_index is not None and idx == res.knee_index,
+            }
+        )
+
+    layer_b_ms = (time.perf_counter() - t0) * 1000.0
+
+    caveats = [
+        "Computational predictions only. No wet-lab validation. This is a "
+        "prioritised hypothesis list, not a result.",
+        "ESM-2 masked marginals measure evolutionary likelihood, not activity.",
+        "ProteinMPNN measures designability given structure, NOT catalytic "
+        "activity. Phase 3 uses it as a stand-in for thermostability.",
+        *lca.caveats(),
+    ]
+    if include_combinations:
+        caveats.append(ADDITIVITY_CAVEAT)
+        caveats.append(
+            "Additive scoring SYSTEMATICALLY FAVOURS LARGER COMBINATIONS: "
+            "summing favourable per-substitution scores grows with the number "
+            "of substitutions, so multi-mutation variants crowd out single "
+            "mutants on the likelihood axis. The sum is the correct additive "
+            "estimate of the joint log-likelihood ratio, but it carries no "
+            "penalty for mutational load, which is real. The per-substitution "
+            "mean is shown alongside it so the effect is visible."
+        )
+    if dropped:
+        caveats.append(
+            f"{dropped} positions are scorable by ESM-2 but have no resolved "
+            f"structure, so {dropped * 19} single mutants were dropped rather "
+            f"than scored on a partial axis."
+        )
+
+    return {
+        "scaffold": s,
+        "spec": spec,
+        "shortlist": shortlist,
+        "pareto": res,
+        "n_candidates": len(candidates),
+        "n_singles": len(singles),
+        "n_combinations": len(candidates) - len(singles),
+        "intersection": len(intersection),
+        "esm_positions": len(esm_positions),
+        "mpnn_positions": len(mpnn_positions),
+        "layer_b_ms": layer_b_ms,
+        "caveats": caveats,
+        "lca": lca,
+    }
+
+
+# --------------------------------------------------------------------------
+# Output
+# --------------------------------------------------------------------------
+
+
+def _fmt_interval(iv) -> str:
+    """Always `low - high`. Never a midpoint; the type does not have one."""
+    return f"{iv.low:,.0f}-{iv.high:,.0f}"
+
+
+def print_report(out: dict) -> None:
+    s, spec = out["scaffold"], out["spec"]
+    print()
+    print("=" * 108)
+    print(f"PLASTIVORE  design  |  scaffold {s.id}  ({s.scaffold.pdb_id} chain "
+          f"{s.scaffold.chain})")
+    print("=" * 108)
+
+    print("\nFEEDSTOCK  (every field judge-adjustable, therefore all Layer B)")
+    d = spec.as_dict()
+    print(f"  polymer {d['polymer']:<12} crystallinity {d['crystallinity_pct']:>5.1f}%"
+          f"   dye {d['dye_load_pct_owf']:>4.1f}% owf   PET fraction "
+          f"{d['blend_pet_fraction']:.2f}")
+    print(f"  temp {d['process_temp_c']:>5.1f} C      pH {d['process_ph']:>4.1f}"
+          f"              particle {d['particle_size_mm']:>4.1f} mm   "
+          f"pretreat {d['pretreatment']}")
+    print(f"  throughput {d['throughput_t_per_yr']:,.0f} t/yr")
+
+    print(f"\nCANDIDATES  {out['n_candidates']:,} "
+          f"({out['n_singles']:,} single + {out['n_combinations']:,} combinatorial)")
+    print(f"  coverage: ESM-2 {out['esm_positions']} positions, "
+          f"ProteinMPNN {out['mpnn_positions']}, intersection "
+          f"{out['intersection']}")
+    print(f"  dropped for lack of structural coverage: "
+          f"{out['pareto'].dropped_for_coverage:,} single mutants")
+    print(f"  Pareto fronts: {out['pareto'].n_fronts},  front 1 holds "
+          f"{out['pareto'].front1_indices.size} candidates")
+
+    print("\nSHORTLIST")
+    hdr = (f"  {'#':>2} {'variant':<8} {'mutations':<34} {'n':>2} "
+           f"{'ESM-2':>8} {'/mut':>7} {'pct':>6} {'fit':>6} {'rank':>5} "
+           f"{'triad A':>8} {'kg CO2e/t':>14}")
+    print(hdr)
+    print("  " + "-" * (len(hdr) - 2))
+    for i, r in enumerate(out["shortlist"], start=1):
+        c = r["candidate"]
+        muts = c.label if len(c.label) <= 34 else c.label[:31] + "..."
+        knee = " <- knee" if r["is_knee"] else ""
+        print(
+            f"  {i:>2} {r['variant_id']:<8} {muts:<34} {c.n_mutations:>2} "
+            f"{c.esm_score:>8.3f} {c.esm_score / c.n_mutations:>7.3f} "
+            f"{r['esm_percentile']:>5.1f}% "
+            f"{r['fit']:>6.3f} {r['pareto_rank']:>5} "
+            f"{c.min_triad_distance_A:>8.1f} "
+            f"{_fmt_interval(r['co2e_per_tonne']):>14}{knee}"
+        )
+    print("  n = number of substitutions; ESM-2 is the ADDITIVE sum over them, "
+          "/mut is the per-substitution mean.")
+
+    lca = out["lca"]
+    head_t = lca.headline_per_tonne()
+    head_y = lca.headline_annual(spec.throughput_t_per_yr)
+    print("\nCARBON  (scenario model conditioned on the shortlist; "
+          "modelled, not measured)")
+    print(f"  published headline, unconditioned : "
+          f"{_fmt_interval(head_t)} kg CO2e/t  |  "
+          f"{_fmt_interval(head_y)} t CO2e/yr")
+    best = out["shortlist"][0]
+    print(f"  this feedstock, top candidate     : "
+          f"{_fmt_interval(best['co2e_per_tonne'])} kg CO2e/t  |  "
+          f"{_fmt_interval(best['co2e_annual'])} t CO2e/yr")
+    print("  intervals only. no midpoints: the Interval type has no such property.")
+
+    print("\nPROVENANCE")
+    store_entries = ProvenanceLog(IntrinsicScorer().store).entries()
+    for e in store_entries:
+        print(f"  LAYER A  {e.scorer:<22} {e.key}")
+        print(f"           computed {e.created_at}  in {e.duration_ms:,.0f} ms  "
+              f"value sha256 {e.value_sha256[:16]}...")
+    print(f"  LAYER B  recomputed now in {out['layer_b_ms']:.1f} ms  "
+          f"(never cached, never memoised)")
+
+    print("\nCAVEATS  (server-emitted, non-empty by construction)")
+    for c in out["caveats"]:
+        print(f"  - {c}")
+    print()
+
+
+# --------------------------------------------------------------------------
+# Entry point
+# --------------------------------------------------------------------------
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="plastivore", description=__doc__)
+    sub = ap.add_subparsers(dest="command", required=True)
+
+    d = sub.add_parser("design", help="rank variants for a feedstock")
+    d.add_argument("--scaffold", default="ispetase_wt")
+    d.add_argument("--feedstock", required=True, type=Path)
+    d.add_argument("--top-k", type=int, default=10)
+    d.add_argument("--set", dest="overrides", action="append", default=[],
+                   metavar="FIELD=VALUE",
+                   help="override a feedstock field, e.g. crystallinity_pct=15")
+    d.add_argument("--no-combinations", action="store_true")
+
+    sub.add_parser("scaffolds", help="list the scaffold library")
+
+    lc = sub.add_parser("lca", help="print the published headline intervals")
+    lc.add_argument("--throughput", type=float, default=100_000.0)
+
+    args = ap.parse_args(argv)
+
+    if args.command == "scaffolds":
+        for sid in scaffolds.ids():
+            s = scaffolds.get(sid)
+            print(f"{sid:<16} {s.scaffold.display_name:<28} "
+                  f"{s.scaffold.pdb_id} chain {s.scaffold.chain}  "
+                  f"coverage {s.numbering.coverage}  "
+                  f"triad {s.scaffold.catalytic_triad}")
+        return 0
+
+    if args.command == "lca":
+        m = LcaModel.load()
+        pt, an = m.headline_per_tonne(), m.headline_annual(args.throughput)
+        print(f"per tonne : {_fmt_interval(pt)} {pt.unit}")
+        print(f"annual    : {_fmt_interval(an)} {an.unit} "
+              f"at {args.throughput:,.0f} t/yr")
+        print(f"\nassumptions in amber: "
+              f"{len(m.params.assumptions())} of {len(m.params.all_ranges())}")
+        for p in m.params.assumptions():
+            print(f"  - {p.name} ({p.low}-{p.high} {p.unit})")
+        return 0
+
+    spec, name = load_spec(args.feedstock)
+    spec = apply_overrides(spec, args.overrides)
+    out = run_design(
+        args.scaffold,
+        spec,
+        top_k=args.top_k,
+        include_combinations=not args.no_combinations,
+    )
+    print_report(out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

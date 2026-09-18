@@ -107,9 +107,11 @@ of them are the specific claims most likely to be challenged.
 | `Stability ΔΔG (kcal/mol)` | **`stability proxy (a.u.)`** — ours is not a force field, and "which force field?" is the question that loses the room |
 | `ESM2 + Rosetta` | **`ESM-2 650M + ProteinMPNN v_48_020`** — we do not use Rosetta |
 | `12.4× enrichment`, `5/5 recovered`, `3/3 recovered` | **whatever the gate actually returns, including a bad number** |
-| `1,420 kg CO₂e/t`, `71,000 t/yr` | **intervals**: `380–1,420`, `40,000–280,000` |
+| `1,420 kg CO₂e/t`, `71,000 t/yr` | **computed intervals**: `374–2,795 kg CO₂e/t`, `37,400–279,500 t CO₂e/yr` |
 | `12,481 candidate mutations` | the real candidate count for the selected scaffolds |
 | `Run ID #0047`, `Dataset v2025.08` | real run ids and the real benchmark version |
+
+The earlier draft of this table suggested `380–1,420` per tonne. That was **also wrong**: it kept the mockup's invented `1,420` as the upper bound. The same two parameters that give `37,400–279,500 t/yr` give `374–2,795 kg/t`, and the two must stay consistent. The concept note's `40,000–280,000` rounds the low bound **up** by 7.0%, so the app shows the computed figures instead.
 
 `12.4×` is the most dangerous number in the mockups. It is a plausible-looking
 enrichment figure that no run produced, and shipping it would make the

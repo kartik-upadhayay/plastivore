@@ -1,0 +1,20 @@
+{
+  "id": "polycotton_50_50",
+  "display_name": "50/50 polycotton, dyed",
+  "note": "The hardest realistic case: half the mass is not substrate at all, the fibre is dyed, and crystallinity is high. Sits between the Panipat preset and bottle flake on every axis that matters, which makes it useful for showing the front move between two REALISTIC operating points rather than between arbitrary slider positions. Representative inputs, not measurements.",
+  "spec": {
+    "polymer": "polycotton",
+    "crystallinity_pct": 42.0,
+    "dye_load_pct_owf": 1.5,
+    "blend_pet_fraction": 0.5,
+    "process_temp_c": 55.0,
+    "process_ph": 8.0,
+    "particle_size_mm": 4.0,
+    "pretreatment": "none",
+    "throughput_t_per_yr": 100000.0
+  },
+  "field_notes": {
+    "blend_pet_fraction": "0.5 by construction. Cotton is not a PET-hydrolase substrate, so half the feedstock mass cannot be converted at all - this is a yield ceiling, not an efficiency penalty.",
+    "crystallinity_pct": "Higher than the Panipat preset; a deliberately unfavourable case."
+  }
+}
