@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PLASTIVORE — Concept Note</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm 16mm 15mm; }
+
+  :root{
+    --ink:#14201c;
+    --ink-soft:#4a5b55;
+    --ink-faint:#7b8a85;
+    --accent:#0d5c4a;
+    --accent-soft:#e6f2ee;
+    --accent-line:#bcd9d0;
+    --amber:#8a5a12;
+    --amber-soft:#fdf4e3;
+    --rule:#dfe6e3;
+    --paper:#ffffff;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    font-size:9.6pt;
+    line-height:1.52;
+    color:var(--ink);
+    background:var(--paper);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  p{ margin:0 0 7pt; }
+  strong{ font-weight:600; color:var(--ink); }
+
+  .masthead{
+    border-top:3.5pt solid var(--accent);
+    padding-top:10pt;
+    margin-bottom:14pt;
+  }
+  .eyebrow{
+    font-size:7.4pt;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--accent);
+    font-weight:700;
+    margin-bottom:5pt;
+  }
+  h1{
+    font-size:25pt;
+    line-height:1.02;
+    letter-spacing:-.02em;
+    margin:0 0 5pt;
+    font-weight:700;
+  }
+  .subtitle{
+    font-size:11.4pt;
+    line-height:1.32;
+    color:var(--ink-soft);
+    font-weight:400;
+    margin:0 0 11pt;
+    max-width:150mm;
+  }
+  .meta-strip{
+    display:flex;
+    flex-wrap:wrap;
+    gap:0 26pt;
+    border-top:.6pt solid var(--rule);
+    border-bottom:.6pt solid var(--rule);
+    padding:7pt 0;
+    font-size:8.3pt;
+  }
+  .meta-strip div{ line-height:1.4; }
+  .meta-strip .k{
+    display:block;
+    font-size:6.9pt;
+    letter-spacing:.11em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    font-weight:700;
+    margin-bottom:1pt;
+  }
+  .meta-strip .v{ font-weight:600; }
+
+  h2{
+    font-size:12.4pt;
+    letter-spacing:-.01em;
+    margin:17pt 0 7pt;
+    padding-bottom:3.5pt;
+    border-bottom:1.6pt solid var(--accent);
+    font-weight:700;
+  }
+  h2 .num{
+    color:var(--accent);
+    font-weight:700;
+    margin-right:6pt;
+  }
+  h3{
+    font-size:9.9pt;
+    margin:11pt 0 4pt;
+    font-weight:700;
+    color:var(--accent);
+  }
+
+  .lede{
+    font-size:10.6pt;
+    line-height:1.45;
+    color:var(--ink);
+    border-left:2.5pt solid var(--accent);
+    padding:1pt 0 1pt 11pt;
+    margin:0 0 11pt;
+    font-weight:500;
+  }
+
+  .stats{
+    display:flex;
+    gap:8pt;
+    margin:11pt 0 12pt;
+  }
+  .stat{
+    flex:1;
+    background:var(--accent-soft);
+    border-radius:3pt;
+    padding:8pt 9pt;
+  }
+  .stat .n{
+    display:block;
+    font-size:16.5pt;
+    font-weight:700;
+    color:var(--accent);
+    line-height:1.05;
+    letter-spacing:-.02em;
+  }
+  .stat .l{
+    display:block;
+    font-size:7.5pt;
+    line-height:1.32;
+    color:var(--ink-soft);
+    margin-top:3pt;
+  }
+
+  .note{
+    background:var(--amber-soft);
+    border-left:2.5pt solid var(--amber);
+    padding:8pt 10pt;
+    margin:10pt 0;
+    font-size:8.9pt;
+    border-radius:0 3pt 3pt 0;
+  }
+  .note .hd{
+    font-weight:700;
+    color:var(--amber);
+    font-size:7.4pt;
+    letter-spacing:.11em;
+    text-transform:uppercase;
+    display:block;
+    margin-bottom:3pt;
+  }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:8.5pt;
+    margin:8pt 0 10pt;
+  }
+  th{
+    text-align:left;
+    font-size:7.1pt;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    font-weight:700;
+    border-bottom:1pt solid var(--accent);
+    padding:0 7pt 4pt 0;
+    vertical-align:bottom;
+  }
+  td{
+    padding:5pt 7pt 5pt 0;
+    border-bottom:.5pt solid var(--rule);
+    vertical-align:top;
+    line-height:1.42;
+  }
+  td.hrs{
+    font-weight:700;
+    color:var(--accent);
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  td.num{ font-variant-numeric:tabular-nums; white-space:nowrap; }
+  tr.sleep td{ color:var(--ink-faint); font-style:italic; }
+
+  ul{ margin:0 0 8pt; padding-left:14pt; }
+  li{ margin-bottom:3.5pt; line-height:1.46; }
+  li::marker{ color:var(--accent); }
+
+  .kv{ margin:0 0 8pt; }
+  .kv li{ list-style:none; margin-left:-14pt; margin-bottom:5pt; }
+  .kv b{ color:var(--accent); }
+
+  .pbreak{ page-break-before:always; }
+  section{ page-break-inside:avoid; }
+  h2{ page-break-after:avoid; }
+  h3{ page-break-after:avoid; }
+  table{ page-break-inside:auto; }
+  tr{ page-break-inside:avoid; }
+
+  figure{ margin:10pt 0 12pt; page-break-inside:avoid; }
+  figcaption{
+    font-size:7.6pt;
+    color:var(--ink-faint);
+    margin-top:5pt;
+    line-height:1.4;
+  }
+
+  .refs{ font-size:7.9pt; line-height:1.44; }
+  .refs li{ margin-bottom:4pt; }
+
+  footer{
+    margin-top:16pt;
+    padding-top:7pt;
+    border-top:.6pt solid var(--rule);
+    font-size:7.4pt;
+    color:var(--ink-faint);
+    display:flex;
+    justify-content:space-between;
+  }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <div class="eyebrow">Greenovators Hackathon 2026 &nbsp;·&nbsp; Concept Note</div>
+  <h1>PLASTIVORE</h1>
+  <p class="subtitle">An AI enzyme-design engine for the textile waste that cannot be recycled</p>
+  <div class="meta-strip">
+    <div><span class="k">Team</span><span class="v">Argus</span></div>
+    <div><span class="k">Composition</span><span class="v">Solo — 1 developer</span></div>
+    <div><span class="k">Theme</span><span class="v">Net Zero AI Architecture</span></div>
+    <div><span class="k">Author</span><span class="v">Kartik</span></div>
+  </div>
+</div>
+
+<section>
+<h2><span class="num">01</span>The gap</h2>
+
+<p class="lede">Panipat is the largest textile recycling hub on Earth. It is also proof that recycling textiles mechanically does not work — and there is currently no alternative.</p>
+
+<p>India generates <strong>7.8 million tonnes of textile waste annually</strong>. Around Panipat, roughly 6,400 micro and small enterprises process about 4,000 tonnes a day — close to a million tonnes a year — making it the world's largest producer of recycled yarn. The method is mechanical: fabric is shredded into short, weak fibres and respun as shoddy yarn. It is downcycling. The material survives one or two cycles before it is unusable, and the associated dyeing and washing effluent is a documented contributor to local river pollution.</p>
+
+<p>This is not a failure of effort or scale. It is a limit of chemistry. Polyester now accounts for <strong>59% of all fibre produced globally</strong> — approximately 78 million tonnes in 2024 — and mechanical recycling cannot recover polyester from fabric that is dyed, blended with cotton, and highly crystalline. The consequence is visible in a single statistic: <strong>98% of the world's "recycled polyester" is made from plastic bottles, not from clothing</strong>, and under 1% of clothing is recycled back into clothing.</p>
+
+<div class="stats">
+  <div class="stat"><span class="n">7.8 Mt</span><span class="l">India's annual textile waste (UNEP)</span></div>
+  <div class="stat"><span class="n">59%</span><span class="l">Polyester share of global fibre output, 2024</span></div>
+  <div class="stat"><span class="n">98%</span><span class="l">Of recycled polyester that comes from bottles, not clothes</span></div>
+  <div class="stat"><span class="n">&lt;1%</span><span class="l">Clothing recycled back into clothing</span></div>
+</div>
+
+<p>Enzymatic depolymerisation is the only known route that returns mixed textile polyester to virgin-grade monomer. Industry is already committed: Carbios has pre-sold roughly half the capacity of a 50,000 t/yr enzymatic PET plant at Longlaville, with production targeted for the first half of 2028. The route is real. The blocker is the catalyst.</p>
+
+<h3>Why today's enzymes do not solve it</h3>
+
+<p>The two landmark engineered hydrolases define the gap precisely, and neither was built for textile feedstock:</p>
+
+<ul>
+  <li><strong>LCC-ICCG</strong> (Tournier et al., <em>Nature</em> 2020) achieves roughly 90% depolymerisation in about 10 hours — but requires amorphised, pre-treated bottle flake at 72 °C.</li>
+  <li><strong>FAST-PETase</strong> (Lu et al., <em>Nature</em> 2022) works at a far gentler 30–50 °C and degrades untreated post-consumer PET from 51 thermoformed products — but was validated on packaging, not on dyed, crystalline, cotton-blended fabric.</li>
+</ul>
+
+<p>Post-consumer polyester textile is a harder substrate on three axes simultaneously: crystallinity is higher, disperse dyes and finishing agents inhibit binding, and cotton blend fractions physically shield the polyester. An enzyme optimised for any one axis in isolation fails on the others. Finding one that holds all three requires searching a mutational space far too large to explore by directed evolution on an MSME budget.</p>
+</section>
+
+<section class="pbreak">
+<h2><span class="num">02</span>The solution</h2>
+
+<p class="lede">PLASTIVORE searches that space computationally, and returns a shortlist a lab can actually order.</p>
+
+<p>The system takes a feedstock specification — polymer, crystallinity, dye load, blend fraction, target process temperature — and returns a ranked set of engineered enzyme variants predicted to depolymerise it, each carrying a projected carbon impact. Four stages:</p>
+
+<figure>
+<svg viewBox="0 0 720 300" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,1 L9,5 L0,9" fill="none" stroke="#0d5c4a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="6" y="112" width="96" height="76" rx="4" fill="#14201c"/>
+  <text x="54" y="138" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">Feedstock</text>
+  <text x="54" y="152" text-anchor="middle" font-size="8" fill="#a8bcb5">crystallinity</text>
+  <text x="54" y="163" text-anchor="middle" font-size="8" fill="#a8bcb5">dye load · blend</text>
+  <text x="54" y="174" text-anchor="middle" font-size="8" fill="#a8bcb5">temperature</text>
+
+  <line x1="106" y1="150" x2="126" y2="150" stroke="#0d5c4a" stroke-width="1.8" marker-end="url(#ar)"/>
+
+  <rect x="130" y="96" width="126" height="108" rx="4" fill="#e6f2ee" stroke="#bcd9d0" stroke-width="1"/>
+  <text x="142" y="115" font-size="8" font-weight="700" fill="#0d5c4a">01</text>
+  <text x="142" y="131" font-size="10.5" font-weight="700" fill="#14201c">Retrieval</text>
+  <text x="142" y="149" font-size="8" fill="#4a5b55">Scaffold library of</text>
+  <text x="142" y="161" font-size="8" fill="#4a5b55">characterised PET</text>
+  <text x="142" y="173" font-size="8" fill="#4a5b55">hydrolases — sequence,</text>
+  <text x="142" y="185" font-size="8" fill="#4a5b55">structure, kinetics</text>
+
+  <line x1="260" y1="150" x2="280" y2="150" stroke="#0d5c4a" stroke-width="1.8" marker-end="url(#ar)"/>
+
+  <rect x="284" y="96" width="126" height="108" rx="4" fill="#e6f2ee" stroke="#bcd9d0" stroke-width="1"/>
+  <text x="296" y="115" font-size="8" font-weight="700" fill="#0d5c4a">02</text>
+  <text x="296" y="131" font-size="10.5" font-weight="700" fill="#14201c">Generation</text>
+  <text x="296" y="149" font-size="8" fill="#4a5b55">Protein language model</text>
+  <text x="296" y="161" font-size="8" fill="#4a5b55">scans the mutational</text>
+  <text x="296" y="173" font-size="8" fill="#4a5b55">landscape under</text>
+  <text x="296" y="185" font-size="8" fill="#4a5b55">structural constraint</text>
+
+  <line x1="414" y1="150" x2="434" y2="150" stroke="#0d5c4a" stroke-width="1.8" marker-end="url(#ar)"/>
+
+  <rect x="438" y="96" width="126" height="108" rx="4" fill="#e6f2ee" stroke="#bcd9d0" stroke-width="1"/>
+  <text x="450" y="115" font-size="8" font-weight="700" fill="#0d5c4a">03</text>
+  <text x="450" y="131" font-size="10.5" font-weight="700" fill="#14201c">Prediction</text>
+  <text x="450" y="149" font-size="8" fill="#4a5b55">Stability ΔΔG, active-site</text>
+  <text x="450" y="161" font-size="8" fill="#4a5b55">integrity, feedstock fit —</text>
+  <text x="450" y="173" font-size="8" fill="#4a5b55">ranked as a Pareto front,</text>
+  <text x="450" y="185" font-size="8" fill="#4a5b55">not a single score</text>
+
+  <line x1="568" y1="150" x2="588" y2="150" stroke="#0d5c4a" stroke-width="1.8" marker-end="url(#ar)"/>
+
+  <rect x="592" y="96" width="122" height="108" rx="4" fill="#0d5c4a"/>
+  <text x="604" y="115" font-size="8" font-weight="700" fill="#8fc9ba">04</text>
+  <text x="604" y="131" font-size="10.5" font-weight="700" fill="#ffffff">Translation</text>
+  <text x="604" y="149" font-size="8" fill="#c8e3db">Life-cycle model turns</text>
+  <text x="604" y="161" font-size="8" fill="#c8e3db">predicted performance</text>
+  <text x="604" y="173" font-size="8" fill="#c8e3db">into energy and CO₂e</text>
+  <text x="604" y="185" font-size="8" fill="#c8e3db">avoided per tonne</text>
+
+  <path d="M347,204 L347,236 L501,236 L501,204" fill="none" stroke="#8a5a12" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="330" y="240" width="188" height="34" rx="3" fill="#fdf4e3" stroke="#8a5a12" stroke-width="1"/>
+  <text x="424" y="255" text-anchor="middle" font-size="8.5" font-weight="700" fill="#8a5a12">RETROSPECTIVE VALIDATION GATE</text>
+  <text x="424" y="267" text-anchor="middle" font-size="7.6" fill="#8a5a12">must enrich for known winners before proposing new</text>
+
+  <text x="653" y="228" text-anchor="middle" font-size="8.5" font-weight="700" fill="#14201c">Order sheet</text>
+  <text x="653" y="240" text-anchor="middle" font-size="7.6" fill="#4a5b55">synthesis-ready</text>
+  <text x="653" y="251" text-anchor="middle" font-size="7.6" fill="#4a5b55">sequences + carbon case</text>
+  <line x1="653" y1="204" x2="653" y2="216" stroke="#0d5c4a" stroke-width="1.8" marker-end="url(#ar)"/>
+
+  <text x="6" y="40" font-size="9" font-weight="700" fill="#7b8a85" letter-spacing="1.6">PIPELINE ARCHITECTURE</text>
+  <line x1="6" y1="52" x2="714" y2="52" stroke="#dfe6e3" stroke-width="1"/>
+  <text x="6" y="72" font-size="8.4" fill="#4a5b55">A feedstock description enters; a ranked, orderable shortlist with an attached carbon case leaves. Stage 03 cannot emit</text>
+  <text x="6" y="84" font-size="8.4" fill="#4a5b55">candidates until the validation gate has been passed on known ground truth.</text>
+</svg>
+<figcaption>Figure 1 — The four-stage pipeline. The dashed gate is the part most hackathon models omit: the system is tested against known ground truth before any of its novel predictions are shown.</figcaption>
+</figure>
+
+<h3>What comes out</h3>
+<p>Not a score, and not a paper. A shortlist of typically 10–20 variants, each with its full amino-acid sequence, the positions mutated, a 3D view of where those mutations sit relative to the catalytic triad, a predicted stability change, and an estimate of the CO₂e avoided per tonne of feedstock if the variant performs as modelled. A lab can take that file to a gene synthesis vendor the same day.</p>
+</section>
+
+<section class="pbreak">
+<h2><span class="num">03</span>What makes it different</h2>
+
+<ul class="kv">
+  <li><b>It designs the catalyst, not a dashboard.</b> Nearly every AI-for-climate submission measures, tracks, or forecasts emissions. This one outputs a physical intervention — a molecule that can be synthesised and tested.</li>
+  <li><b>It targets the feedstock that actually exists.</b> Published enzyme engineering benchmarks on pristine PET film or clean bottle flake. We optimise explicitly against dyed, crystalline, cotton-blended textile — the material Panipat handles today.</li>
+  <li><b>It optimises a front, not an axis.</b> Existing work maximises activity or thermostability. Real deployment needs both simultaneously, plus dye tolerance, and these trade off against each other. We return a Pareto front and let the user pick their operating point.</li>
+  <li><b>It is falsifiable before it is trusted.</b> The pipeline must demonstrably enrich for the known mutations behind FAST-PETase and LCC-ICCG, well above a random-mutant baseline, before any novel prediction is displayed. This result is shown live during the demo — including if it fails.</li>
+  <li><b>It links sequence to carbon.</b> No existing tool connects a point mutation to a life-cycle emissions figure. Attaching the climate case to the molecule is what makes this a Net Zero architecture rather than a biology project.</li>
+  <li><b>It runs on hardware people own.</b> The entire pipeline is designed for a single 8 GB consumer GPU. No cluster, no cloud credits, no institutional licence. A university lab or a Panipat recycler can run it on a laptop.</li>
+</ul>
+</section>
+
+<section>
+<h2><span class="num">04</span>Validation strategy</h2>
+
+<p class="lede">The central claim is testable, and we have designed the test so that a negative result is still a result worth showing.</p>
+
+<p>The pipeline is scored against a held-out ground-truth set of characterised PET hydrolase variants drawn from the published literature, including the five FAST-PETase substitutions and the LCC-ICCG set (F243I, Y127G, and the S238C–D283C disulfide).</p>
+
+<table>
+  <thead><tr><th style="width:26%">Test</th><th style="width:37%">What it asks</th><th>Pass criterion</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Enrichment</strong></td><td>Does the pipeline rank known beneficial mutations above random mutants at the same positions?</td><td>Primary metric. Statistically significant enrichment over a matched random baseline.</td></tr>
+    <tr><td><strong>Recovery</strong></td><td>Do specific known substitutions appear in the top-ranked output?</td><td>Secondary. Reported honestly whether hit or missed.</td></tr>
+    <tr><td><strong>Stability sanity</strong></td><td>Does the ΔΔG module reproduce the direction of published stability changes?</td><td>Correct sign on a majority of annotated cases.</td></tr>
+    <tr><td><strong>Ablation</strong></td><td>Does structural conditioning beat sequence likelihood alone?</td><td>Measured, reported either way.</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <span class="hd">Known risk, stated up front</span>
+  <p style="margin:0">Evolutionary likelihood and industrial performance are not the same objective. Protein language models can score engineered high-activity mutations poorly, precisely because those mutations were never selected for in nature — FAST-PETase itself was found by a structure-based CNN, not by sequence likelihood. There is a genuine possibility that pure sequence-likelihood scoring fails the enrichment test. This is why structural conditioning is in the design from the start rather than added as a refinement, and why enrichment rather than exact recovery is the primary metric. If the ablation shows sequence likelihood alone is insufficient for engineered function, that is a real and useful finding about the limits of evolutionary priors, and it will be presented as one.</p>
+</div>
+</section>
+
+<section class="pbreak">
+<h2><span class="num">05</span>Impact model</h2>
+
+<p>Peer-reviewed techno-economic and life-cycle analysis of enzymatic PET recycling (Singh et al., <em>Joule</em>, 2021) finds that recycled terephthalic acid reduces supply-chain <strong>energy use by 69–83%</strong> and <strong>greenhouse gas emissions by 17–43%</strong> per kilogram versus virgin production.</p>
+
+<table>
+  <thead><tr><th style="width:44%">Parameter</th><th style="width:28%">Value used</th><th>Basis</th></tr></thead>
+  <tbody>
+    <tr><td>Panipat annual throughput</td><td class="num">~1,000,000 t/yr</td><td>Reported hub capacity</td></tr>
+    <tr><td>Modelled adoption scenario</td><td class="num">100,000 t/yr</td><td>10% of hub throughput</td></tr>
+    <tr><td>Virgin polyester footprint</td><td class="num">2.2 – 6.5 kg CO₂e/kg</td><td>Published range, boundary-dependent</td></tr>
+    <tr><td>GHG reduction, enzymatic route</td><td class="num">17 – 43%</td><td>Singh et al., Joule 2021</td></tr>
+    <tr><td>Supply-chain energy reduction</td><td class="num">69 – 83%</td><td>Singh et al., Joule 2021</td></tr>
+    <tr><td><strong>Modelled CO₂e avoided</strong></td><td class="num"><strong>40,000 – 280,000 t/yr</strong></td><td>Derived from the above</td></tr>
+  </tbody>
+</table>
+
+<p>We report a range rather than a midpoint because published virgin-polyester footprints legitimately differ by a factor of three depending on system boundary and database vintage. A single confident number here would be false precision.</p>
+
+<h3>Beyond carbon</h3>
+<p><strong>Economic.</strong> Enzymatic recovery yields virgin-grade monomer that commands virgin-grade prices, unlike shoddy yarn, which sells at a steep discount. That converts a disposal cost into a revenue line for enterprises already handling the material.</p>
+<p><strong>Social.</strong> Panipat's workforce currently handles unsegregated textile waste in an effluent-intensive mechanical process. A chemical recovery route with a closed liquid loop is a materially better place to work.</p>
+<p><strong>Research velocity.</strong> The deeper multiplier is time. Compressing the first pass of enzyme discovery from months to hours lowers the barrier for any Indian lab to contribute to textile circularity — which matters more than any single variant this tool produces.</p>
+</section>
+
+<section class="pbreak">
+<h2><span class="num">06</span>Build plan</h2>
+
+<p>Hardware: a single RTX 5050 laptop GPU, 8 GB VRAM at 100 W TGP. The plan is sized to that constraint rather than assuming it away. Phases are listed in dependency order — the validation notebook is deliberately built before the interface, so that a failing result surfaces while there is still time to respond to it.</p>
+
+<table>
+  <thead><tr><th style="width:9%">Phase</th><th style="width:32%">Deliverable</th><th>Detail</th></tr></thead>
+  <tbody>
+    <tr><td class="hrs">01</td><td>Scaffold library</td><td>Curate characterised PET hydrolases from public sequence and structure databases; fix the held-out ground-truth benchmark set before writing any scoring code.</td></tr>
+    <tr><td class="hrs">02</td><td>Mutation scanner</td><td>Protein language model masked-marginal scoring across the full single-mutant landscape. One forward pass per residue position, so a ~290-residue enzyme costs hundreds of passes, not thousands — minutes on this GPU.</td></tr>
+    <tr><td class="hrs">03</td><td>Stability module</td><td>Structure-conditioned ΔΔG prediction. Models in this class are small (single-digit million parameters) and are not the memory bottleneck.</td></tr>
+    <tr><td class="hrs">04</td><td>Pareto ranker</td><td>Multi-objective ranking across activity proxy, stability, and feedstock-condition weighting; front extraction and operating-point selection.</td></tr>
+    <tr><td class="hrs">05</td><td>Validation notebook</td><td>The enrichment test, the random-mutant baseline, the ablation. This is the proof, and it gates everything downstream of it.</td></tr>
+    <tr><td class="hrs">06</td><td>Life-cycle calculator</td><td>Parameter table, range propagation, per-variant CO₂e and energy estimates.</td></tr>
+    <tr><td class="hrs">07</td><td>Web application</td><td>Feedstock input, pipeline run view, ranked results, 3D structure viewer with mutation positions, carbon panel.</td></tr>
+    <tr><td class="hrs">08</td><td>Export &amp; documentation</td><td>Synthesis-ready order sheet export, README, reproducibility instructions, open-source licence.</td></tr>
+    <tr><td class="hrs">09</td><td>Demo rehearsal</td><td>End-to-end run, timing, fallback path if live inference stalls.</td></tr>
+  </tbody>
+</table>
+
+<h3>Thermal and memory reality</h3>
+<p>A 100 W laptop GPU throttles under sustained load, but this workload is bursty rather than sustained — scoring runs last minutes, not hours, and results are cached to disk after first computation. The 8 GB VRAM ceiling rules out running a large structure-prediction model locally; the design sidesteps this by using experimentally solved structures from the Protein Data Bank for all scaffolds, which is the more defensible scientific choice regardless of hardware.</p>
+
+<div class="note">
+  <span class="hd">Scope discipline</span>
+  <p style="margin:0">Cut first if time runs short, in this order: the ablation study, the export sheet, then the 3D viewer. The validation notebook and the end-to-end pipeline are not cuttable — without them there is no claim, only an interface.</p>
+</div>
+</section>
+
+<section>
+<h2><span class="num">07</span>Limitations</h2>
+
+<p>Stated plainly, because a proposal that claims none is not credible.</p>
+
+<ul>
+  <li><strong>No wet-lab validation.</strong> Every prediction is computational. Nothing here has been expressed, purified, or assayed, and no claim is made that any proposed variant works. The output is a prioritised hypothesis list, which is exactly what it is labelled as.</li>
+  <li><strong>Sparse training signal.</strong> Characterised PET hydrolase variants with quantitative activity data number in the hundreds, not the millions. This constrains how much can be learned about activity specifically, which is why the design leans on transfer from general protein models rather than fitting a task-specific predictor.</li>
+  <li><strong>Dye and blend effects are modelled coarsely.</strong> Feedstock conditioning is a weighting over physicochemical descriptors, not a simulation of enzyme–dye interaction. It is a first-pass filter.</li>
+  <li><strong>The LCA is a parameterised model, not a certified assessment.</strong> It propagates published ranges; it does not replace a full ISO-conformant study.</li>
+  <li><strong>Single-mutant scanning first.</strong> Combinatorial variants — which is what FAST-PETase and LCC-ICCG actually are — are assembled from top single mutants, which does not capture epistasis. Handling epistasis properly is the first item of future work, not a hackathon deliverable.</li>
+</ul>
+</section>
+
+<section>
+<h2><span class="num">08</span>References</h2>
+<ol class="refs">
+  <li>OECD. <em>Global Plastics Outlook: Economic Drivers, Environmental Impacts and Policy Options.</em> OECD Publishing, 2022.</li>
+  <li>Textile Exchange. <em>Materials Market Report 2025.</em> Global fibre production and polyester share.</li>
+  <li>United Nations Environment Programme — India annual textile waste generation.</li>
+  <li>Singh, A., Rorrer, N. A., et al. Techno-economic, life-cycle, and socioeconomic impact analysis of enzymatic recycling of poly(ethylene terephthalate). <em>Joule</em> 5(9), 2021.</li>
+  <li>Tournier, V., et al. An engineered PET depolymerase to break down and recycle plastic bottles. <em>Nature</em> 580, 216–219, 2020.</li>
+  <li>Lu, H., et al. Machine learning-aided engineering of hydrolases for PET depolymerization. <em>Nature</em> 604, 662–667, 2022.</li>
+  <li>Carbios. Update on the financing of the Longlaville plant project, August 2026.</li>
+  <li>Ellen MacArthur Foundation. <em>A New Textiles Economy: Redesigning Fashion's Future.</em></li>
+  <li>Central Pollution Control Board, India. Annual Report on Implementation of Plastic Waste Management Rules, 2022–23.</li>
+</ol>
+</section>
+
+<footer>
+  <span>PLASTIVORE — Concept Note · Team Argus · Net Zero AI Architecture</span>
+  <span>Greenovators Hackathon 2026</span>
+</footer>
+
+</body>
+</html>

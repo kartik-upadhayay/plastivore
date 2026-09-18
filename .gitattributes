@@ -29,3 +29,11 @@
 *.ttf     binary
 *.otf     binary
 *.zip     binary
+
+# --- Vendored third-party source: preserve upstream bytes exactly ---
+# ProteinMPNN is pinned at 8907e6671bfbfc92303b5f79c4b5e6ce47cdef57 and ships
+# with CRLF line endings. Normalising them to LF would mean our vendored copy
+# no longer byte-matches upstream, so anyone diffing it against the pinned
+# commit would see every file changed. For a project whose claim is verifiable
+# provenance, that is not acceptable. Store these bytes untouched.
+ProteinMPNN/** -text

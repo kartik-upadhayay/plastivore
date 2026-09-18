@@ -29,3 +29,21 @@ desktop.ini
 # ESM-2 650M lives in the HuggingFace cache; scripts/preflight.py asserts it is present.
 *.safetensors
 !ProteinMPNN/**/*.pt
+
+# --- Planning handoffs: internal, deliberately NOT committed ---
+# Their substance is distilled into CLAUDE.md and memory/ (PROJECT, ENVIRONMENT,
+# DECISIONS, GLOSSARY, OPEN-QUESTIONS), which is what Phase 0 step 1 was for.
+# They also carry internal strategy and confidence assessments that have no
+# place in a repository a judge may read.
+handout.md
+HANDOFF.md
+
+# --- Vendored ProteinMPNN: parts not used at inference ---
+# D-016 excludes these from the vendored copy. Implemented by ignoring rather
+# than deleting, so nothing is destroyed on disk and a later session can still
+# reach them; they simply never enter the repository.
+ProteinMPNN/training/
+ProteinMPNN/colab_notebooks/
+ProteinMPNN/examples/
+ProteinMPNN/inputs/
+ProteinMPNN/outputs/
