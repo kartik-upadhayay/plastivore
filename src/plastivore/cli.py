@@ -336,6 +336,119 @@ def print_report(out: dict) -> None:
     print()
 
 
+def print_gate(res) -> None:
+    """The gate report. Printed in full whatever the verdict."""
+    e = res.enrichment
+    fp = res.freeze_proof
+
+    print()
+    print("=" * 100)
+    print(f"VALIDATION GATE  |  scaffold {res.scaffold_id}  |  "
+          f"criterion {res.criterion_version} (frozen before the data)")
+    print("=" * 100)
+
+    print(f"\n  VERDICT: {res.overall.value}")
+    print(f"  {res.reason}")
+    if res.design_locked:
+        print("  DESIGN PANEL LOCKED. POST /api/design returns 409 without a "
+              "valid token.")
+
+    print("\nPRE-REGISTERED CONDITIONS")
+    for key in ("i", "ii", "iii"):
+        c = res.conditions[key]
+        mark = "MET    " if c["met"] else "NOT MET"
+        print(f"  ({key})  {mark}  {c['description']:<46} observed "
+              f"{c['value']:.4f}")
+
+    print("\nPRIMARY TEST  (position-matched, the only test that gates)")
+    print(f"  T (mean within-position percentile) : {e.t_observed:.2f}"
+          f"   null = 50 by construction")
+    print(f"  p-value                             : {e.p_value:.4f}")
+    print(f"  method                              : {e.method_label}")
+    print(f"  bootstrap 95% CI                    : "
+          f"{e.ci_low:.2f} - {e.ci_high:.2f}")
+    print(f"  eligible entries                    : {e.n_eligible}")
+    print(f"  top-decile enrichment               : "
+          f"{e.top_decile_enrichment:.2f}x   (exact null "
+          f"{e.top_decile_null_expectation:.3f}; reported, non-gating)")
+
+    print("\n  null distribution (position-matched randomisation)")
+    hist, edges = np.histogram(e.null_distribution, bins=28)
+    peak = max(hist) or 1
+    for i, count in enumerate(hist):
+        lo, hi = edges[i], edges[i + 1]
+        bar = "#" * int(46 * count / peak)
+        marker = ""
+        if lo <= e.t_observed < hi:
+            marker = "  <-- T observed"
+        print(f"    {lo:6.1f}-{hi:6.1f} |{bar:<46}|{marker}")
+    print(f"    observed T = {e.t_observed:.2f}, critical value at alpha = "
+          f"{e.critical_value:.2f}")
+
+    print("\nPOWER NOTE  (generated from the data, never hand-written)")
+    for line in _wrap(e.power_note, 94):
+        print(f"  {line}")
+
+    print("\nREPORTED, NON-GATING")
+    print(f"  global-baseline T        : {e.t_global:.2f}   "
+          f"(positional confound NOT controlled)")
+    if e.auroc is not None:
+        print(f"  AUROC vs {e.n_negatives} negatives  : {e.auroc:.3f}   "
+              f"(FLOOR TEST - see caveats)")
+    for k, v in sorted(e.recovery.items()):
+        print(f"  recovery at k={k:<3}        : {v:.1%}")
+    for name, val in sorted(e.ablation.items()):
+        print(f"  ablation {name:<15} : mean within-position percentile "
+              f"{val:.2f}")
+    if res.stability:
+        st = res.stability
+        print(f"  stability sign-agreement : {st.agreed}/{st.n} = {st.rate:.1%} "
+              f"(pooled across axes - do not quote this alone)")
+        for axis, d in sorted(st.by_axis.items()):
+            claimed = "  <- the axis the proxy CLAIMS" if axis == "thermostability" else ""
+            print(f"      {axis:<22} {int(d['agreed'])}/{int(d['n'])} = "
+                  f"{d['rate']:.1%}{claimed}")
+        if st.claim_supported is False:
+            print()
+            for line in _wrap("  !! " + st.verdict_text, 94):
+                print(f"  {line}")
+
+    print("\nEXCLUSIONS  (reported, never silently dropped)")
+    for reason, n in sorted(e.excluded.items(), key=lambda kv: -kv[1]):
+        print(f"  {n:>3}  {reason}")
+
+    print("\nFREEZE PROOF")
+    print(f"  benchmark sha256 : {fp.benchmark_sha256}")
+    print(f"  entries          : {fp.entry_count}")
+    print(f"  protocol added   : {fp.protocol_first_commit_date}")
+    print(f"  criterion added  : {fp.criterion_first_commit_date}")
+    print(f"  benchmark added  : {fp.benchmark_first_commit_date}")
+    print(f"  protocol is ancestor of benchmark  : {fp.protocol_is_ancestor}")
+    print(f"  criterion is ancestor of benchmark : {fp.criterion_is_ancestor}")
+    print(f"  scorers present at freeze tag      : "
+          f"{fp.scorers_present_at_freeze}")
+    print(f"  PROOF HOLDS      : {fp.holds}")
+    print("  dates alone prove nothing; ordering rests on commit ancestry.")
+    print("  run these yourself:")
+    for cmd in fp.verify_commands:
+        print(f"    $ {cmd}")
+
+    print("\nCAVEATS")
+    for c in res.caveats:
+        for line in _wrap(f"- {c}", 94):
+            print(f"  {line}")
+
+    print(f"\n  token: {'minted' if res.token else 'NOT MINTED'}"
+          f"{' (' + res.token.token[:12] + '...)' if res.token else ''}")
+    print()
+
+
+def _wrap(text: str, width: int) -> list[str]:
+    import textwrap
+
+    return textwrap.wrap(text, width=width) or [""]
+
+
 # --------------------------------------------------------------------------
 # Entry point
 # --------------------------------------------------------------------------
@@ -356,6 +469,11 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("scaffolds", help="list the scaffold library")
 
+    g = sub.add_parser("gate", help="run the pre-registered validation gate")
+    g.add_argument("--scaffold", default="ispetase_wt")
+    g.add_argument("--report", action="store_true", help="full report")
+    g.add_argument("--json", dest="as_json", action="store_true")
+
     lc = sub.add_parser("lca", help="print the published headline intervals")
     lc.add_argument("--throughput", type=float, default=100_000.0)
 
@@ -368,6 +486,18 @@ def main(argv: list[str] | None = None) -> int:
                   f"{s.scaffold.pdb_id} chain {s.scaffold.chain}  "
                   f"coverage {s.numbering.coverage}  "
                   f"triad {s.scaffold.catalytic_triad}")
+        return 0
+
+    if args.command == "gate":
+        from plastivore.validation.gate import run_gate
+
+        res = run_gate(args.scaffold)
+        if args.as_json:
+            print(json.dumps(res.as_dict(), indent=2, default=str))
+        else:
+            print_gate(res)
+        # Exit 0 whatever the verdict. A FAIL is a RESULT, not a tooling
+        # error, and making it exit non-zero would tempt someone to "fix" it.
         return 0
 
     if args.command == "lca":

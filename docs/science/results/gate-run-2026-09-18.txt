@@ -1,0 +1,129 @@
+﻿
+====================================================================================================
+VALIDATION GATE  |  scaffold ispetase_wt  |  criterion v1 (frozen before the data)
+====================================================================================================
+
+  VERDICT: PASS
+  all three pre-registered conditions met: p = 0.0001, T = 81.7, CI lower = 71.0
+
+PRE-REGISTERED CONDITIONS
+  (i)  MET      p <= 0.05                                      observed 0.0001
+  (ii)  MET      T >= 60.0                                      observed 81.7460
+  (iii)  MET      bootstrap 95% CI lower bound > 50.0            observed 71.0317
+
+PRIMARY TEST  (position-matched, the only test that gates)
+  T (mean within-position percentile) : 81.75   null = 50 by construction
+  p-value                             : 0.0001
+  method                              : position-matched randomisation, 10,000 draws, one-sided, seed 20260918
+  bootstrap 95% CI                    : 71.03 - 91.27
+  eligible entries                    : 14
+  top-decile enrichment               : 5.00x   (exact null 0.105; reported, non-gating)
+
+  null distribution (position-matched randomisation)
+      17.9-  20.0 |                                              |
+      20.0-  22.1 |                                              |
+      22.1-  24.2 |                                              |
+      24.2-  26.4 |                                              |
+      26.4-  28.5 |                                              |
+      28.5-  30.6 |#                                             |
+      30.6-  32.7 |###                                           |
+      32.7-  34.9 |######                                        |
+      34.9-  37.0 |############                                  |
+      37.0-  39.1 |###############                               |
+      39.1-  41.2 |####################                          |
+      41.2-  43.4 |###############################               |
+      43.4-  45.5 |################################              |
+      45.5-  47.6 |##########################################    |
+      47.6-  49.7 |############################################  |
+      49.7-  51.9 |########################################      |
+      51.9-  54.0 |##############################################|
+      54.0-  56.1 |###################################           |
+      56.1-  58.2 |############################                  |
+      58.2-  60.4 |#########################                     |
+      60.4-  62.5 |###############                               |
+      62.5-  64.6 |##########                                    |
+      64.6-  66.8 |########                                      |
+      66.8-  68.9 |###                                           |
+      68.9-  71.0 |##                                            |
+      71.0-  73.1 |#                                             |
+      73.1-  75.3 |                                              |
+      75.3-  77.4 |                                              |
+    observed T = 81.75, critical value at alpha = 63.49
+
+POWER NOTE  (generated from the data, never hand-written)
+  At the realised n of 14, under the empirical null from 10,000 position-matched draws (mean
+  50.0, sd 8.1), the one-sided critical value at alpha = 0.05 is T = 63.5, and the minimum
+  detectable effect at 80% power is T = 70.3. This benchmark is NOT adequately powered to detect
+  an effect as small as the pre-registered minimum of T = 60.0: it would need a true effect of
+  about T = 70.3 to find one reliably. A NON-SIGNIFICANT result here would therefore mean
+  'underpowered', not 'no effect'. The observed T = 81.7 is above the critical value regardless,
+  so the effect present in this data was large enough to detect even at this sample size. Being
+  underpowered for a marginal effect does not weaken a large one that was found. Normal
+  approximation on the sampling distribution of the mean.
+
+REPORTED, NON-GATING
+  global-baseline T        : 81.55   (positional confound NOT controlled)
+  AUROC vs 11 negatives  : 0.838   (FLOOR TEST - see caveats)
+  recovery at k=10         : 7.1%
+  recovery at k=50         : 7.1%
+  ablation esm_only        : mean within-position percentile 81.75
+  ablation mpnn_only       : mean within-position percentile 80.56
+  stability sign-agreement : 15/24 = 62.5% (pooled across axes - do not quote this alone)
+      hydrolytic activity    8/10 = 80.0%
+      thermostability        7/14 = 50.0%  <- the axis the proxy CLAIMS
+
+    !! NOT SUPPORTED: sign agreement on thermostability is 50.0%, which is at or near the 50%
+  chance level for a sign test. The stability proxy makes exactly one quantitative claim and
+  this benchmark does not support it. The proxy must not be presented as validated, and any
+  ranking that leans on it inherits this.
+
+EXCLUSIONS  (reported, never silently dropped)
+   11  label is deleterious, not beneficial
+    3  different scaffold (lcc_wt); not in the library yet
+    1  label is neutral, not beneficial
+
+FREEZE PROOF
+  benchmark sha256 : d6ea8defbd6fe6026430cb6e32cddacf3171753b280ee15803c6ada999c2d781
+  entries          : 29
+  protocol added   : 2026-09-18
+  criterion added  : 2026-09-18
+  benchmark added  : 2026-09-18
+  protocol is ancestor of benchmark  : True
+  criterion is ancestor of benchmark : True
+  scorers present at freeze tag      : []
+  PROOF HOLDS      : True
+  dates alone prove nothing; ordering rests on commit ancestry.
+  run these yourself:
+    $ python scripts/freeze_benchmark.py --verify
+    $ git log --diff-filter=A --format='%ad %s' --date=short -- docs/science/benchmark-protocol.md
+    $ git log --diff-filter=A --format='%ad %s' --date=short -- data/benchmark/known_variants.v1.jsonl
+    $ git merge-base --is-ancestor $(git log --diff-filter=A --format=%H -- docs/science/benchmark-protocol.md) $(git log --diff-filter=A --format=%H -- data/benchmark/known_variants.v1.jsonl)
+    $ git ls-tree -r --name-only benchmark-frozen-v1 | grep -E 'plastivore/score/|validation/enrichment'
+
+CAVEATS
+  - STABILITY PROXY: CLAIM NOT SUPPORTED. NOT SUPPORTED: sign agreement on thermostability is
+  50.0%, which is at or near the 50% chance level for a sign test. The stability proxy makes
+  exactly one quantitative claim and this benchmark does not support it. The proxy must not be
+  presented as validated, and any ranking that leans on it inherits this. This does not affect
+  the gate verdict, which rests only on the primary enrichment test, but it means the stability
+  axis is unvalidated and must be described that way wherever it appears.
+  - The primary objective was declared singular IN ADVANCE. Every other objective reported here
+  is exploratory and does not gate.
+  - AUROC against the triad knockouts is a FLOOR TEST, not evidence of fine-grained
+  discrimination: catalytic residues are hyper-conserved, so a sequence-likelihood model is
+  expected to score their substitution very low. This caveat was pre-registered before the
+  result was known.
+  - The benchmark MIXES ASSAY AXES. The beneficial class rests on thermostability; the
+  deleterious and neutral classes rest on room-temperature hydrolytic activity on the wild-type
+  background. The primary test therefore asks whether the scoring ranks mutations that
+  measurably improved INDUSTRIAL FITNESS above random substitutions at the same positions. That
+  is weaker than a single uniform assay would support, and it is the honest description of what
+  this benchmark can answer.
+  - The known set is a sample of PUBLISHED beneficial mutations, which is a sample of successful
+  experiments. That biases enrichment upward, and the position-matched baseline does not control
+  it.
+  - The global baseline (T = 81.5) does NOT control the positional confound and is reported for
+  contrast only.
+
+  token: minted (cfIfmHjLrGXC...)
+
