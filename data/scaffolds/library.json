@@ -1,0 +1,43 @@
+{
+  "note": "Phase 1 ships IsPETase only. Every entry costs a VERIFIED numbering map; an entry that cannot be verified is dropped, not shipped with verified: false. See docs/science/scaffold-curation.md. Structures fetched but NOT admitted are listed in data/structures/MANIFEST.json.",
+  "scaffolds": [
+    {
+      "author_offset": 0,
+      "catalytic_triad": {
+        "D": 206,
+        "H": 237,
+        "S": 160
+      },
+      "chain": "A",
+      "display_name": "IsPETase (wild type)",
+      "excluded_author_nums": [
+        291,
+        292,
+        293
+      ],
+      "id": "ispetase_wt",
+      "notes": "Chain A resolves 265 CA, author numbering 29-293, no internal gaps. Positions 291-293 read LEH: a C-terminal tag remnant, outside the UniProt record, which is why this structure is NOT a contiguous window of it and why aligning to UniProt silently fails. Usable coverage is therefore 29-290. Resolution 0.92 A. oxyanion_hole is intentionally empty pending Phase 4 curation.",
+      "organism": "Ideonella sakaiensis 201-F6",
+      "oxyanion_hole": [],
+      "pdb_id": "6EQE",
+      "pdb_path": "data/structures/6eqe.pdb",
+      "pdb_sha256": "08f76ad84526d2050c2f91f002374fb82a6a76e6a5fc7c2df1e691b096daf363",
+      "provenance": [
+        "Austin H.P. et al., 'Characterization and engineering of a plastic-degrading aromatic polyesterase', PNAS 115:E4350 (2018), doi:10.1073/pnas.1718804115 -- the 6EQE deposition's own primary citation, read from its JRNL record.",
+        "Joo S. et al., 'Structural insight into molecular mechanism of poly(ethylene terephthalate) degradation', Nat Commun 9:382 (2018), doi:10.1038/s41467-018-02881-1 -- Ser-His-Asp catalytic triad; site-directed mutagenesis supplying the benchmark negatives.",
+        "Liu F. et al., 'Current advances in the structural biology and molecular engineering of PETase', Front Bioeng Biotechnol 11:1263996 (2023), doi:10.3389/fbioe.2023.1263996, Table 2 -- wild-type Topt 40 C, Tm 46.8 C."
+      ],
+      "sequence": "TNPYARGPNPTAASLEASAGPFTVRSFTVSRPSGYGAGTVYYPTNAGGTVGAIAIVPGYTARQSSIKWWGPRLASHGFVVITIDTNSTLDQPSSRSSQQMAALRQVASLNGTSSSPIYGKVDTARMGVMGWSMGGGGSLISAANNPSLKAAAPQAPWDSSTNFSSVTVPTLIFACENDSIAPVNSSALPIYDSMSRNAKQFLEINGGSHSCANSGNSNQALIGKKGVAWMKRFMDNDTRYSTFACENPNSTRVSDFRTANCSLEH",
+      "sequence_sha256": "7772a44c7cf704beced67ceed83dc68ffd25f3efc33cefc06487203fb98b9341",
+      "structure_coverage": [
+        29,
+        290
+      ],
+      "tm_c": 46.8,
+      "topt_c": 40.0,
+      "uniprot": "A0A0K8P6T7",
+      "verified": true
+    }
+  ],
+  "schema_version": "1"
+}

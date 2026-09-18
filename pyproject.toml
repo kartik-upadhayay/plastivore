@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "plastivore"
+version = "0.1.0"
+description = "AI enzyme-design engine for textile waste that cannot be mechanically recycled"
+requires-python = ">=3.14"
+license = { file = "LICENSE" }
+authors = [{ name = "Kartik" }]
+
+# Runtime dependencies are NOT pinned here. The environment is reproduced from
+# requirements.lock.txt, which is a uv pip freeze of the working .venv --
+# including torch 2.14.0+cu130, which comes from a non-default index and cannot
+# be expressed as an ordinary requirement. See memory/ENVIRONMENT.md.
+#
+# Declaring torch here would invite a resolver to fetch a wheel with no sm_120
+# kernels, which fails at run time as
+#   "no kernel image is available for execution on the device"
+# and looks like a driver problem. It is not. Do not add it.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/plastivore"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Quiet, deterministic output. A non-coder reads these results.
+addopts = "-q --strict-markers"
