@@ -388,3 +388,54 @@ later at no cost.
 **Alternatives rejected.** Using the global identity (misattributes the work and
 breaks the his-name-only constraint); changing the global config (not ours to
 change); using the institute email (violates the no-institute-name constraint).
+
+---
+
+## D-019 — 2026-09-18 — The pass criterion is committed with the protocol, before the data
+
+**Decision.** `data/gate_criterion.json` is committed in **Phase 0 step 2**,
+alongside `docs/science/benchmark-protocol.md` and **before**
+`data/benchmark/known_variants.v1.jsonl` exists — rather than in step 3
+alongside the data. The tag `benchmark-frozen-v1` still marks the data commit.
+
+The criterion itself: primary objective declared singular in advance (ESM-2
+masked marginal); primary statistic `T` = mean **within-position** percentile,
+whose null value is **50 by construction**; one-sided position-matched
+randomisation test, 10,000 draws, seed 20260918; `PASS` requires
+`p <= 0.05` **and** `T >= 60.0` **and** bootstrap 95% CI lower bound `> 50`;
+`INCONCLUSIVE` is decided by a **generated power note**, not by judgement;
+`p <= 0.05` with `T < 60` is a **`FAIL`**.
+
+**Rationale.** The protocol commit exists to prove the bar was set before the
+data. Leaving the machine-readable bar to land with the data weakens exactly
+that proof for no gain — a judge checking the ordering would find the
+thresholds in the same commit as the entries they are applied to. Committing it
+one step earlier makes the pre-registration provable for the numbers as well as
+the prose, and costs nothing.
+
+Two parts of the criterion deserve their reasoning recorded, because both are
+judgements that must not be quietly revised later:
+
+**Why within-position rather than global.** Known beneficial mutations sit at
+positions that tolerate substitution, so a global percentile partly measures
+positional tolerance rather than our ranking. The dry run's **84.6%** is a
+global figure at n=5; `T` is expected to be lower and is **not comparable to
+it**. Both baselines are reported, but only the position-matched one gates.
+
+**Why `T >= 60`.** A known beneficial substitution ranking on average in the top
+40% of the 19 possible substitutions at its own position — roughly 8th of 19
+rather than 10th of 19 by chance. Lower risks passing on an effect too small to
+prioritise a 5,510-member landscape; higher risks failing a real and useful
+effect, since prioritisation compounds across position selection and a second
+objective. **It is a judgement, not a derivation**, made now so that it cannot
+be made after seeing the result.
+
+**Alternatives rejected.** Committing the criterion with the data (weakens the
+ordering proof); gating on a conjunction of all four tests (more thresholds is
+not more rigour, just more ways to game it); gating on AUROC (catalytic
+residues are hyper-conserved, so it is a floor test and the caveat is
+pre-registered); gating on the global baseline (positional confound
+uncontrolled); a two-sided test (the hypothesis was directional before the data
+existed); choosing the better of the two objectives post hoc (inflates the
+false-positive rate, and "we tried both and took the better one" is not a
+defensible sentence).

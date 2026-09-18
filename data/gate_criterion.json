@@ -1,0 +1,132 @@
+{
+  "criterion_version": "v1",
+  "schema_version": "1",
+  "protocol": "docs/science/benchmark-protocol.md",
+  "committed": "2026-09-18",
+  "note": "Pre-registration. Committed BEFORE data/benchmark/known_variants.v1.jsonl exists and before any file under src/plastivore/score/ or validation/enrichment.py exists. This file is never edited after the benchmark is committed; a change of method or threshold requires a v2 file, a v2 protocol, a new tag, an entry in memory/DECISIONS.md, and both results reported.",
+
+  "primary_objective": {
+    "id": "esm2_masked_marginal",
+    "model": "facebook/esm2_t33_650M_UR50D",
+    "declared_singular_in_advance": true,
+    "rationale": "Testing several objectives and reporting the best inflates the false-positive rate. ESM-2 is also the only objective defined for every eligible entry; the structure-conditioned objective requires resolved coordinates (ESM covers 290 positions of IsPETase, ProteinMPNN 265).",
+    "all_other_objectives": "exploratory, reported and labelled as such, non-gating"
+  },
+
+  "primary_statistic": {
+    "name": "mean within-position percentile",
+    "symbol": "T",
+    "definition": "pct(p,a) = 100 * |{b != a, b != wt : score(b) < score(a)}| / 18, with midranks for ties, over all 19 non-wild-type substitutions at position p. T = mean pct over eligible beneficial entries.",
+    "range": [0.0, 100.0],
+    "null_expectation": 50.0,
+    "null_is_known_a_priori": true,
+    "rationale": "Holding the position fixed removes the positional-tolerance confound: known beneficial mutations sit at positions that tolerate substitution, which inflates a global percentile. The within-position percentile tests only whether the right substitution was chosen at a position already known to be interesting.",
+    "not_comparable_to": "The dry-run figure of 84.6% is a GLOBAL percentile at n=5 and is not comparable to T. It is not used as a threshold."
+  },
+
+  "primary_test": {
+    "name": "position-matched randomisation test",
+    "method_label": "position-matched randomisation, 10,000 draws, one-sided, seed 20260918",
+    "draws": 10000,
+    "seed": 20260918,
+    "sided": "one",
+    "sided_rationale": "The hypothesis was directional before the data existed: the scoring ranks beneficial mutations ABOVE random, not merely differently.",
+    "procedure": "For each eligible beneficial entry, replace its substitution with one drawn uniformly at random from the 19 at the same position; recompute T.",
+    "p_value": "p = (1 + |{T_perm >= T_obs}|) / (1 + 10000)",
+    "distributional_assumptions": "none"
+  },
+
+  "uncertainty": {
+    "bootstrap": {
+      "draws": 10000,
+      "seed": 20260918,
+      "interval": "percentile 95% CI on T",
+      "resamples": "eligible beneficial entries, with replacement"
+    },
+    "reported_effect_size": {
+      "name": "top-decile enrichment factor",
+      "definition": "fraction of eligible beneficial entries whose substitution falls in the top 10% at its own position, divided by the null expectation of 0.10",
+      "gating": false,
+      "rationale": "Interpretable and matches the concept note's language, but coarse at n on the order of 12 (each entry moves it by roughly 0.8x). T retains the information that discretising would discard."
+    }
+  },
+
+  "power_note": {
+    "generated": true,
+    "never_hand_written": true,
+    "reports": "minimum detectable effect: the smallest true value of T that this benchmark, at its realised eligible n and under the realised empirical null, would detect at 80% power with one-sided alpha = 0.05",
+    "target_power": 0.80,
+    "alpha": 0.05,
+    "rationale": "Makes the FAIL / INCONCLUSIVE distinction a computation rather than a judgement call, and cannot go stale when the benchmark changes."
+  },
+
+  "eligibility": {
+    "min_eligible_n": 10,
+    "below_minimum_verdict": "INCONCLUSIVE",
+    "eligible": "entries labelled beneficial, with primary-objective coverage at the mutated position, excluding epistatic sets",
+    "epistatic_sets": "excluded from the primary per-mutation analysis and analysed separately as sets; scoring them as independent singles would count a correct understanding of the chemistry as two errors",
+    "exclusions_reported": "every exclusion with its reason and count, unconditionally"
+  },
+
+  "verdict_rules": {
+    "PASS": {
+      "requires_all": [
+        { "id": "i",   "condition": "p <= 0.05",                        "threshold": 0.05 },
+        { "id": "ii",  "condition": "T >= 60.0",                        "threshold": 60.0 },
+        { "id": "iii", "condition": "bootstrap 95% CI lower bound > 50.0", "threshold": 50.0 }
+      ]
+    },
+    "INCONCLUSIVE": {
+      "condition": "not PASS, and minimum detectable effect at 80% power > 60.0",
+      "meaning": "This benchmark could not have detected the pre-registered minimum useful effect even if it were real. Absence of evidence is not evidence of absence.",
+      "also_when": "n_eligible < 10"
+    },
+    "FAIL": {
+      "condition": "not PASS, and minimum detectable effect at 80% power <= 60.0",
+      "explicitly_includes": "p <= 0.05 but T < 60.0, reported as 'statistically detectable but below the pre-registered minimum useful effect'. It is NOT promoted to a pass by lowering the bar afterwards."
+    },
+    "must_report_which_conditions_failed": true
+  },
+
+  "threshold_justification": {
+    "T_min": 60.0,
+    "meaning": "A known beneficial substitution ranks on average in the top 40% of the 19 possible substitutions at its own position: roughly 8th of 19 rather than the 10th of 19 expected by chance.",
+    "lower_would_risk": "Declaring PASS on an effect too small to usefully prioritise a 5,510-member landscape.",
+    "higher_would_risk": "FAIL on a real and useful effect. Prioritisation compounds: a modest per-position shift combined with position selection and a second objective can still produce a materially better shortlist.",
+    "status": "A judgement made in advance, not a derivation. Recorded here so it cannot be made later. Deliberately independent of the 84.6% dry-run figure, which measures a different quantity on n=5."
+  },
+
+  "reported_not_gating": [
+    { "test": "global-baseline enrichment",            "note": "secondary baseline; the positional confound is not controlled" },
+    { "test": "structure-conditioned objective",       "note": "exploratory; coverage differs from the primary objective" },
+    { "test": "recovery at k=10 and k=50",             "note": "intuitive but inflatable by raising k" },
+    { "test": "AUROC against deliberate negatives",    "note": "FLOOR TEST ONLY. Catalytic residues are hyper-conserved, so a sequence-likelihood model is expected to score their substitution very low. This asks whether the method avoids an obvious catastrophe; it is not evidence of fine-grained discrimination. Caveat pre-registered before the result was known." },
+    { "test": "stability sign-agreement",              "note": "the stability proxy's only quantitative claim; arbitrary units, never kcal/mol" },
+    { "test": "ablation ESM-only / MPNN-only / combined", "note": "tests complementarity, not correctness" },
+    { "test": "epistatic sets analysed as sets",       "note": "excluded from the primary test by protocol 1.6" }
+  ],
+
+  "gating_rationale": "All four validation tests are reported; only the primary enrichment test gates. A conjunction of many thresholds is neither more rigorous nor easier to reason about; it just has more ways to be gamed.",
+
+  "enforcement": {
+    "token_minted_on": ["PASS"],
+    "design_endpoint_without_valid_token": "409",
+    "token_invalidated_by": ["benchmark sha256 change", "any SCORER_VERSIONS change", "scaffold set change"],
+    "on_fail": "gate panel goes red and the design panel locks",
+    "test": "tests/test_gate_lock.py",
+    "note": "Gate enforcement is an API invariant, not a UI convention."
+  },
+
+  "reporting": {
+    "displayed_live_including_on_failure": true,
+    "first_run_committed_as_artefact": "whatever it says",
+    "unconditional": [
+      "n_eligible and every exclusion with reason and count",
+      "T, top-decile enrichment factor, p with method label, bootstrap 95% CI",
+      "baseline distribution as a histogram with T_obs as a vertical rule",
+      "generated power note",
+      "freeze proof: file sha256, entry count, first-commit date, literal verify command",
+      "verdict, and which of conditions (i), (ii), (iii) failed"
+    ]
+  }
+}
