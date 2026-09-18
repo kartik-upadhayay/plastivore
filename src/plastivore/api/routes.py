@@ -306,6 +306,7 @@ class Router:
                 "excluded": m.params.excluded(),
                 "headline_per_tonne": m.headline_per_tonne().as_dict(),
                 "headline_annual": m.headline_annual().as_dict(),
+                "lifecycle": m.lifecycle_per_tonne(),
                 "caveats": m.caveats(),
             }
         )

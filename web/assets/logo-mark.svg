@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img"
+     aria-label="Plastivore mark: a polymer chain with one fragment cleaved off">
+  <title>Plastivore</title>
+  <!-- A polymer chain drawn as two interlocking links descending left, with one
+       fragment cleaved off in grey: the enzyme cutting the backbone.
+       REDRAWN AS SVG. The app ships nothing it does not own, and an SVG mark
+       stays crisp on a projector at any size. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="12">
+    <path d="M 46 21 H 69 V 47 H 52" stroke="#1d5238"/>
+    <path d="M 58 45 H 35 V 73 H 54" stroke="#1d5238"/>
+    <path d="M 68 60 V 73" stroke="#c6cbc6"/>
+  </g>
+</svg>

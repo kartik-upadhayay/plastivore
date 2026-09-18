@@ -216,6 +216,58 @@ class LcaModel:
         )
         return _interval(samples, low=low, high=high, unit="kg CO2e per tonne")
 
+    def lifecycle_per_tonne(self) -> list[dict[str, Any]]:
+        """The life-cycle comparison bars, as intervals.
+
+        The mockup shows three bars: virgin PET 3,200 kg, mechanical recycling
+        1,800 kg, enzymatic 380 kg. All three are invented, and the middle one
+        is the problem: there is no defensible published figure for mechanical
+        recycling of DYED, BLENDED textile shoddy, which is the feedstock this
+        project is about. Inventing one would add apparent rigour and real
+        error, so the row is present and marked NOT MODELLED instead.
+
+        Virgin and enzymatic both come straight from the parameter ranges, so
+        the arithmetic is a multiplication and the honesty is in the labels.
+        """
+        p = self.params
+        v = p.virgin_polyester_footprint
+        r = p.ghg_reduction_enzymatic
+        virgin_lo, virgin_hi = v.low * KG_PER_TONNE, v.high * KG_PER_TONNE
+        return [
+            {
+                "label": "Virgin polyester (fossil)",
+                "interval": Interval(
+                    low=virgin_lo, high=virgin_hi, unit="kg CO2e per tonne"
+                ).as_dict(),
+                "modelled": True,
+                "ours": False,
+                "source": v.source,
+            },
+            {
+                "label": "Mechanical recycling",
+                "interval": None,
+                "modelled": False,
+                "ours": False,
+                "source": (
+                    "NOT MODELLED. Published figures for mechanical recycling "
+                    "describe clean bottle flake, not dyed cotton-blended "
+                    "textile shoddy. Carrying one across would be a number "
+                    "with a citation attached to the wrong material."
+                ),
+            },
+            {
+                "label": "Enzymatic route (modelled)",
+                "interval": Interval(
+                    low=virgin_lo * (1.0 - r.high),
+                    high=virgin_hi * (1.0 - r.low),
+                    unit="kg CO2e per tonne",
+                ).as_dict(),
+                "modelled": True,
+                "ours": True,
+                "source": r.source,
+            },
+        ]
+
     def spread_decomposition(
         self, spec: FeedstockSpec, *, recoverable_fraction: float
     ) -> list[dict[str, Any]]:

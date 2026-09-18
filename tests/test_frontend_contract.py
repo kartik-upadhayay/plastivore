@@ -21,11 +21,28 @@ import pytest
 WEB = Path(__file__).resolve().parents[1] / "web"
 JS = sorted(WEB.rglob("*.js"))
 OURS = [f for f in JS if "vendor" not in f.parts]
-SOURCES = OURS + [WEB / "index.html", WEB / "app.css"]
+SOURCES = OURS + [WEB / "index.html", WEB / "app.css", WEB / "app2.css"]
+STYLESHEETS = [WEB / "app.css", WEB / "app2.css"]
 
 
 def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
+
+
+#: `//` to end of line, `/* ... */`, and `<!-- ... -->`.
+_COMMENT = re.compile(r"//.*?$|/\*.*?\*/|<!--.*?-->", re.DOTALL | re.MULTILINE)
+
+
+def shipped(path: Path) -> str:
+    """The file with its comments removed.
+
+    The vocabulary and placeholder greps below have to scan what REACHES THE
+    SCREEN. The comments are where each replaced mockup value is named and
+    explained - `1,420 kg` is in the source precisely because it must never be
+    rendered - and a grep that cannot tell the two apart would force those
+    explanations out of the code, which is the opposite of what is wanted.
+    """
+    return _COMMENT.sub(" ", read(path))
 
 
 # --------------------------------------------------------------------------
@@ -90,7 +107,7 @@ FORBIDDEN_STRINGS = [
 
 @pytest.mark.parametrize("bad", FORBIDDEN_STRINGS)
 def test_forbidden_vocabulary_is_absent(bad):
-    hits = [str(f.relative_to(WEB)) for f in SOURCES if bad in read(f)]
+    hits = [str(f.relative_to(WEB)) for f in SOURCES if bad in shipped(f)]
     assert hits == [], f"{bad!r} appears in {hits}"
 
 
@@ -104,12 +121,21 @@ def test_the_stability_axis_is_named_as_a_proxy():
 #: demo a fabrication, and `12.4x` is the most dangerous of them: it is a
 #: plausible-looking enrichment figure that no run produced.
 MOCKUP_FICTIONS = ["12.4×", "12.4x", "1,420", "71,000", "12,481",
-                   "#0047", "v2025.08", "5/5 recovered", "3/3 recovered"]
+                   "#0047", "v2025.08", "5/5 recovered", "3/3 recovered",
+                   # Image A's life-cycle bars: 3,200 / 1,800 / 380 kg CO2e.
+                   # The middle one is the dangerous one - there is no
+                   # defensible published figure for mechanical recycling of
+                   # dyed blended textile shoddy, so the row says so instead.
+                   "3,200 kg", "1,800 kg", "380 kg",
+                   # Image A's feedstock screen promises a wait this pipeline
+                   # does not take. Claiming to be slower than you are is still
+                   # claiming something untrue.
+                   "2-5 minutes", "2–5 minutes"]
 
 
 @pytest.mark.parametrize("fiction", MOCKUP_FICTIONS)
 def test_no_placeholder_from_the_mockups_survived(fiction):
-    hits = [str(f.relative_to(WEB)) for f in SOURCES if fiction in read(f)]
+    hits = [str(f.relative_to(WEB)) for f in SOURCES if fiction in shipped(f)]
     assert hits == [], f"invented mockup value {fiction!r} appears in {hits}"
 
 
@@ -118,7 +144,7 @@ def test_no_emoji():
     ranges = [(0x1F300, 0x1FAFF), (0x2600, 0x27BF), (0xFE0F, 0xFE0F)]
     offenders = []
     for f in SOURCES:
-        for ch in read(f):
+        for ch in shipped(f):
             if any(lo <= ord(ch) <= hi for lo, hi in ranges):
                 offenders.append(f"{f.relative_to(WEB)}: {ch!r}")
                 break
@@ -224,8 +250,67 @@ def test_the_design_tokens_match_the_submitted_concept_note():
         assert f"{name}: {value}" in css, f"{token} is not carried into app.css"
 
 
-def test_no_shadows_or_gradients():
-    css = read(WEB / "app.css")
+@pytest.mark.parametrize("sheet", ["app.css", "app2.css"])
+def test_no_shadows_or_gradients(sheet):
+    css = read(WEB / sheet)
     for tell in ("box-shadow", "text-shadow", "linear-gradient",
                  "radial-gradient", "backdrop-filter"):
-        assert tell not in css, f"{tell} is a generated-dashboard tell"
+        assert tell not in css, f"{tell} in {sheet} is a generated-dashboard tell"
+
+
+# --------------------------------------------------------------------------
+# The build target: Image A
+# --------------------------------------------------------------------------
+
+
+def test_the_logo_is_an_svg_we_drew():
+    """Image C, redrawn. The asset rule is that we ship nothing we do not own,
+    and a raster logo also goes soft on a projector."""
+    mark = WEB / "assets" / "logo-mark.svg"
+    assert mark.is_file()
+    src = read(mark)
+    assert src.lstrip().startswith("<svg")
+    assert "<image" not in src, "an embedded raster defeats the point"
+    assert "role=\"img\"" in src and "<title>" in src
+
+
+def test_no_raster_imagery_is_shipped():
+    """Image A uses textile photography of unknown origin. Every picture in
+    this app is either rendered from PDB coordinates or drawn as SVG."""
+    raster = [p.name for p in WEB.rglob("*")
+              if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif"}]
+    assert raster == [], f"raster imagery found: {raster}"
+
+
+def test_every_screen_from_image_a_exists():
+    html = read(WEB / "index.html")
+    for view in ("home", "design", "results", "variant", "validation",
+                 "impact", "library", "about"):
+        assert f'id="view-{view}"' in html, f"screen {view!r} is missing"
+
+
+def test_the_homepage_statistics_carry_their_sources():
+    """Four figures on a dark hero is exactly where an unsourced number hides."""
+    src = read(WEB / "js" / "panels" / "home.js")
+    for fact, source in [("<1%", "Ellen MacArthur"), ("7.8 Mt", "UNEP"),
+                         ("59%", "Textile Exchange"), ("98%", "Textile Exchange")]:
+        assert fact in src, fact
+        assert source in src, source
+
+
+def test_the_pipeline_strip_is_driven_by_measured_times():
+    """Image B's best idea, and the one way to ruin it is a timer."""
+    src = read(WEB / "js" / "main.js")
+    assert "stage_ms" in src
+    assert "setInterval" not in src, "a fake progress animation is a fabrication"
+
+
+def test_the_dark_treatment_is_confined_to_the_hero():
+    """Image B was rejected as a direction: muddy on a weak projector."""
+    css = read(WEB / "app2.css")
+    dark_rules = [line for line in css.splitlines()
+                  if "var(--dark)" in line and "background" in line]
+    assert dark_rules, "the hero band should use the dark token"
+    # ...and the working surfaces stay on paper.
+    assert "body { background: var(--dark)" not in css
+    assert "--paper: #ffffff" in read(WEB / "app.css")

@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PLASTIVORE</title>
 <link rel="stylesheet" href="app.css">
-<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app2.css">
+<link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
 </head>
 <body>
 
-<!-- The provenance strip. Fixed, so it is in every photograph anyone takes. -->
+<!-- The provenance strip. Fixed, so it is in every photograph anyone takes of
+     the application. Hidden on the homepage, which computes nothing. -->
 <div class="strip">
   <span class="brand">PLASTIVORE</span>
   <span class="chip-l chip-a" id="chip-a" title="Layer A: pure functions of sequence, structure and model weights. Cacheable because the answer cannot change.">
@@ -24,123 +26,251 @@
 </div>
 
 <aside class="sidebar">
+ <div class="inner">
   <div class="mark">
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-label="Plastivore">
-      <circle cx="13" cy="13" r="12" fill="none" stroke="#0d5c4a" stroke-width="1.4"/>
-      <path d="M13 3.6 A9.4 9.4 0 0 1 13 22.4" fill="none" stroke="#0d5c4a" stroke-width="1.4"/>
-      <circle cx="13" cy="8.2" r="2.1" fill="#0d5c4a"/>
-      <circle cx="13" cy="13" r="2.1" fill="#8a5a12"/>
-      <circle cx="13" cy="17.8" r="2.1" fill="#0d5c4a"/>
-    </svg>
-    <span class="name">PLASTIVORE</span>
-    <span class="tag">AI enzyme design for the textile waste that cannot be recycled</span>
+    <a href="#home" style="text-decoration:none;display:flex;align-items:center;gap:9px">
+      <img src="assets/logo-mark.svg" width="26" height="26" alt="">
+      <span class="name">PLASTIVORE</span>
+    </a>
+    <span class="tag">AI enzyme design for a circular textile future</span>
   </div>
 
   <nav id="nav">
-    <a href="#design"     data-route="design"><span class="n">01</span>New design</a>
-    <a href="#results"    data-route="results"><span class="n">03</span>Results</a>
-    <a href="#validation" data-route="validation"><span class="n">06</span>Validation<span class="flag" id="nav-gate-flag"></span></a>
-    <a href="#impact"     data-route="impact"><span class="n">09</span>Impact</a>
-    <a href="#library"    data-route="library"><span class="n">10</span>Library</a>
+    <a href="#design" data-route="design"><span class="n"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="12" height="12"/><path d="M8 5.2v5.6M5.2 8h5.6"/></svg></span>New design</a>
+    <a href="#results" data-route="results"><span class="n"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2.5 13.5V9M6.5 13.5V4M10.5 13.5V6.5M14 13.5V2.5"/></svg></span>Results</a>
+    <a href="#validation" data-route="validation"><span class="n"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6"/><path d="M5.3 8.3 7.2 10.2 10.8 6"/></svg></span>Validation<span class="flag" id="nav-gate-flag"></span></a>
+    <a href="#impact" data-route="impact"><span class="n"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 2.5v11M8 13.5 4.5 10M8 13.5 11.5 10"/></svg></span>Impact</a>
+    <a href="#library" data-route="library"><span class="n"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></span>Library</a>
   </nav>
+
+  <div class="stepper" id="stepper"></div>
 
   <div class="foot">
     <div><span class="faint">Scaffold</span><br><span id="foot-scaffold">&mdash;</span></div>
     <div><span class="faint">Benchmark sha256</span><br><span class="mono" id="foot-bench">&mdash;</span></div>
     <div><span class="faint">Stack</span><br>ESM-2 650M<br>ProteinMPNN v_48_020</div>
-    <div><span class="faint">Team Argus &middot; Kartik</span></div>
   </div>
+
+  <div class="pinned">
+    <a href="#about">About</a>
+    <a href="#library">Help</a>
+  </div>
+ </div>
 </aside>
 
 <main>
 
-  <!-- ============================================================ 01-02 -->
-  <section class="view" id="view-design">
-    <h1>Design a variant for a feedstock</h1>
-    <p class="lede">The input is a waste stream, not a protein. Set what is
-      actually coming down the line and the ranking changes.</p>
+  <!-- ================================================================ HOME -->
+  <section class="view" id="view-home">
+    <div class="topnav">
+      <span class="brandmark">
+        <img src="assets/logo-mark.svg" width="26" height="26" alt="">
+        <span class="wm">PLASTIVORE</span>
+      </span>
+      <nav>
+        <a href="#home" class="on">Home</a>
+        <a href="#design">How it works</a>
+        <a href="#validation">Science</a>
+        <a href="#impact">Impact</a>
+        <a href="#library">Library</a>
+      </nav>
+      <span class="cta"><a href="#design">Design an enzyme &rarr;</a></span>
+    </div>
 
-    <div class="cols c-5-7">
+    <div class="hero">
+      <div class="grid">
+        <div>
+          <div class="eyebrow">AI enzyme-design for a circular textile future</div>
+          <h1>Design the catalyst for the waste
+            <span class="cut">that exists.</span></h1>
+          <p class="body">PLASTIVORE finds and ranks enzyme variants that can
+            depolymerise real-world textile waste &mdash; dyed, crystalline,
+            blended &mdash; turning the unrecyclable into a resource.</p>
+          <div class="actions">
+            <a class="filled" href="#design">Start designing &rarr;</a>
+            <a class="plain" href="#validation">See the validation</a>
+          </div>
+        </div>
+        <div>
+          <div class="render" id="hero-render">
+            <div class="pending" id="hero-pending">rendering 6EQE chain A&hellip;</div>
+            <div class="callout">Active site
+              <span>catalytic triad S160 / D206 / H237</span></div>
+          </div>
+          <p class="sameline"><b>Same fabric.</b> A different future.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="statrow" id="statrow"></div>
+
+    <div class="herofoot">
+      <span>Scroll &darr;</span>
+      <span class="spacer"></span>
+      <span class="chain">Textile &rarr; Enzyme &rarr; Monomer</span>
+      <span class="spacer"></span>
+      <span id="hero-version">PLASTIVORE</span>
+    </div>
+
+    <div class="homesection" id="home-how"></div>
+    <div class="homesection" id="home-science"></div>
+  </section>
+
+  <!-- ============================================================= 01 -->
+  <section class="view" id="view-design">
+    <div class="eyebrowbar">
+      <span class="eb"><b>01</b> &middot; Feedstock input</span>
+      <span class="tagline">Real materials. Real problems. Real solutions.</span>
+    </div>
+    <h1>Define your feedstock</h1>
+    <p class="lede">Tell PLASTIVORE about your textile waste. The engine designs
+      and ranks enzyme variants tailored to your input.</p>
+
+    <div class="panel" id="panel-pipeline">
+      <h2><span class="num">02</span>Design pipeline<span class="after" id="pipeline-after"></span></h2>
+      <div id="pipeline-body"></div>
+    </div>
+
+    <div class="cols c-7-5">
       <div class="panel" id="panel-feedstock">
         <h2><span class="num">01</span>Feedstock spec</h2>
         <div id="feedstock-body"></div>
       </div>
 
-      <div class="panel" id="panel-pipeline">
-        <h2><span class="num">02</span>Design pipeline<span class="after" id="pipeline-after"></span></h2>
-        <div id="pipeline-body"></div>
+      <div class="panel">
+        <h2><span class="num">03</span>Why this is the hard case</h2>
+        <div class="aboutcard" style="min-height:190px">
+          <div class="big">Complex waste needs better biology.</div>
+          <div class="sm">Dyed. Crystalline. Blended. Real-world textile is a
+            harder substrate on three axes at once &mdash; and a bigger
+            opportunity than bottle flake.</div>
+        </div>
+        <p class="small" style="margin-top:14px">
+          <b>LCC-ICCG</b> reaches roughly 90% depolymerisation in about 10 hours,
+          but needs amorphised, pre-treated bottle flake at 72&nbsp;&deg;C.
+          <b>FAST-PETase</b> works at 30&ndash;50&nbsp;&deg;C on untreated
+          post-consumer PET &mdash; but was validated on packaging, not on dyed,
+          crystalline, cotton-blended fabric.</p>
+        <p class="small faint">An enzyme optimised for any one axis in isolation
+          fails on the others. That is what the feedstock spec on the left is
+          for: it moves the ranking, and you can watch it move.</p>
       </div>
     </div>
   </section>
 
-  <!-- ============================================================ 03-05 -->
+  <!-- ============================================================= 02 -->
   <section class="view" id="view-results">
-    <h1>Shortlist</h1>
+    <div class="eyebrowbar">
+      <span class="eb"><b>02</b> &middot; Design results</span>
+      <span class="tagline">Computational predictions only</span>
+    </div>
+    <h1>Exploring the design space</h1>
+    <p class="lede">Each point is a candidate enzyme variant. We optimise for
+      several objectives at once, not a single score.</p>
     <div id="results-gate-banner"></div>
 
-    <div class="panel" id="panel-shortlist">
-      <h2><span class="num">03</span>Ranked variants<span class="after" id="shortlist-after"></span></h2>
-      <div id="shortlist-body"></div>
+    <div class="tabs" id="results-tabs"></div>
+
+    <div id="tab-pareto">
+      <div class="cols c-7-5">
+        <div class="panel" id="panel-pareto">
+          <h2><span class="num">03</span>Design space<span class="after" id="pareto-after"></span></h2>
+          <div id="pareto-body"></div>
+        </div>
+        <div class="panel" id="panel-structure">
+          <h2><span class="num">04</span>Structure<span class="after" id="structure-after"></span></h2>
+          <div id="structure-body"></div>
+        </div>
+      </div>
     </div>
 
-    <div class="cols c-7-5">
-      <div class="panel" id="panel-pareto">
-        <h2><span class="num">04</span>Trade-off front<span class="after" id="pareto-after"></span></h2>
-        <div id="pareto-body"></div>
-      </div>
-
-      <div class="panel" id="panel-structure">
-        <h2><span class="num">05</span>Structure<span class="after" id="structure-after"></span></h2>
-        <div id="structure-body"></div>
+    <div id="tab-table">
+      <div class="panel" id="panel-shortlist">
+        <h2><span class="num">05</span>Ranked candidates<span class="after" id="shortlist-after"></span></h2>
+        <div id="shortlist-body"></div>
       </div>
     </div>
   </section>
 
-  <!-- ============================================================ 06-08 -->
+  <!-- =========================================================== VARIANT -->
+  <section class="view" id="view-variant">
+    <div class="eyebrowbar">
+      <span class="eb"><b>06</b> &middot; Variant detail</span>
+      <span class="tagline"><a href="#results">&larr; Back to results</a></span>
+    </div>
+    <div id="variant-body"></div>
+  </section>
+
+  <!-- ============================================================= 03 -->
   <section class="view" id="view-validation">
-    <h1>How do you know this works?</h1>
-    <p class="lede">Before any novel prediction is shown, the scoring has to
-      beat a position-matched random baseline on mutations other people
-      published and measured. It is the API that enforces this, not the
-      interface.</p>
+    <div class="eyebrowbar">
+      <span class="eb"><b>03</b> &middot; Validation gate</span>
+      <span class="tagline">Frozen before the scoring code existed</span>
+    </div>
+    <div class="variant-head">
+      <h1 style="font-family:var(--serif)">Proven against known science</h1>
+      <span id="gate-verdict-chip"></span>
+    </div>
+    <p class="lede">PLASTIVORE must recover known beneficial mutations before it
+      proposes novel candidates. The API enforces this, not the interface.</p>
 
     <div class="panel" id="panel-gate">
-      <h2><span class="num">06</span>The validation gate<span class="after" id="gate-after"></span></h2>
+      <h2><span class="num">07</span>The validation gate<span class="after" id="gate-after"></span></h2>
       <div id="gate-body"></div>
     </div>
 
     <div class="panel" id="panel-freeze">
-      <h2><span class="num">07</span>Freeze proof</h2>
+      <h2><span class="num">08</span>Freeze proof</h2>
       <div id="freeze-body"></div>
     </div>
 
     <div class="panel" id="panel-provenance">
-      <h2><span class="num">08</span>Layer A cache<span class="after" id="provenance-after"></span></h2>
+      <h2><span class="num">09</span>Layer A cache<span class="after" id="provenance-after"></span></h2>
       <div id="provenance-body"></div>
     </div>
   </section>
 
-  <!-- =============================================================== 09 -->
+  <!-- ============================================================= 04 -->
   <section class="view" id="view-impact">
-    <h1>Projected carbon impact</h1>
+    <div class="eyebrowbar">
+      <span class="eb"><b>04</b> &middot; Environmental impact</span>
+      <span class="tagline">Modelled, not measured</span>
+    </div>
+    <h1>From sequence to real-world change</h1>
+    <p class="lede">Translate predicted enzyme performance into avoided
+      emissions &mdash; as an interval, because that is what the sources
+      support.</p>
     <div class="panel" id="panel-carbon">
-      <h2><span class="num">09</span>Scenario model<span class="after" id="carbon-after"></span></h2>
+      <h2><span class="num">10</span>Scenario model<span class="after" id="carbon-after"></span></h2>
       <div id="carbon-body"></div>
     </div>
   </section>
 
-  <!-- ============================================================ 10-11 -->
+  <!-- ============================================================= 05 -->
   <section class="view" id="view-library">
+    <div class="eyebrowbar">
+      <span class="eb"><b>05</b> &middot; Scaffold library</span>
+      <span class="tagline">Numbering parsed from the structure</span>
+    </div>
     <h1>Library</h1>
     <div class="panel" id="panel-scaffolds">
-      <h2><span class="num">10</span>Scaffolds<span class="after" id="scaffolds-after"></span></h2>
+      <h2><span class="num">11</span>Scaffolds<span class="after" id="scaffolds-after"></span></h2>
       <div id="scaffolds-body"></div>
     </div>
 
     <div class="panel" id="panel-sequence">
-      <h2><span class="num">11</span>Scan an unseen sequence</h2>
+      <h2><span class="num">12</span>Scan an unseen sequence</h2>
       <div id="sequence-body"></div>
     </div>
+  </section>
+
+  <!-- ============================================================= ABOUT -->
+  <section class="view" id="view-about">
+    <div class="eyebrowbar">
+      <span class="eb">About</span>
+      <span class="tagline">Different materials. A cleaner tomorrow.</span>
+    </div>
+    <div id="about-body"></div>
   </section>
 
   <div id="boot-error" style="display:none" class="bad"></div>

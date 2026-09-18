@@ -1,9 +1,15 @@
-// THE CENTREPIECE.
+// THE CENTREPIECE — Image A, screen 5.
 //
 // Built first, so it is not the thing that runs out of time. The histogram
 // matters more than the number: a baseline distribution with the observed
 // value marked on it is a claim a judge can evaluate by eye, where a bare
 // enrichment factor is a number they have to take on trust.
+//
+// The mockup's `12.4x enrichment` and `5/5 recovered` are invented, and
+// `12.4x` is the most dangerous number in any of them: a plausible-looking
+// figure no run produced. What ships here is the enrichment the gate actually
+// measured, and a per-entry recovery table naming every published mutation it
+// was tested on — including the one it ranks badly.
 //
 // On anything other than PASS this panel goes red and the design path locks.
 // The lock is enforced by the API returning 409; this is only its picture.
@@ -12,8 +18,6 @@ import { h, s, fill, kv, copyButton } from '../dom.js';
 import fmt from '../fmt.js';
 import * as store from '../store.js';
 import api from '../api.js';
-
-const VERDICT_CLASS = { PASS: 'pass', FAIL: 'fail', INCONCLUSIVE: 'inconclusive' };
 
 let onPassed = async () => {};
 
@@ -43,11 +47,13 @@ export function render() {
   const enr = g.enrichment || {};
   const passed = g.overall === 'PASS';
   panel.classList.toggle('failed', !passed);
-  after.textContent = `criterion ${g.criterion_version} · frozen before the scoring code existed`;
+  after.textContent = `criterion ${g.criterion_version} · ${fmt.count(g.benchmark_entry_count)} frozen entries`;
 
   fill('gate-body',
-    verdictRow(g),
-    histogram(enr),
+    headline(g, enr),
+    h('div', { class: 'cols c-7-5' },
+      h('div', {}, enrichmentBars(enr), histogram(enr)),
+      h('div', {}, recovered(enr), pullquote())),
     h('div', { class: 'cols c-1-1' },
       h('div', {}, conditionsTable(g), baselines(enr)),
       h('div', {}, discrimination(enr), ablation(enr))),
@@ -63,24 +69,15 @@ export function render() {
 
 // --------------------------------------------------------------------------
 
-function verdictRow(g) {
-  const enr = g.enrichment || {};
+function headline(g, enr) {
   return h('div', {},
     h('div', { class: 'metrics' },
-      metric(g.overall, 'verdict', VERDICT_CLASS[g.overall] === 'pass' ? 'accent'
-        : VERDICT_CLASS[g.overall] === 'fail' ? 'bad' : 'amber'),
       metric(fmt.num(enr.t_observed, 2), 'T (within-position percentile)', 'accent'),
       metric(fmt.pval(enr.p_value), 'permutation p'),
-      metric(`${fmt.num(enr.ci_low, 2)} ${fmt.DASH} ${fmt.num(enr.ci_high, 2)}`,
-        'bootstrap 95% CI'),
-      metric(fmt.count(enr.n_eligible), 'eligible entries')),
-    h('p', { class: 'small' },
-      h('b', {}, 'Reason: '), g.reason),
-    h('p', { class: 'small faint' },
-      'The null for T is exactly 50 by construction: it is the mean of the ',
-      'within-position percentiles over all 19 substitutions at a position. ',
-      'A benchmark mutation has to beat the other 18 things that could have ',
-      'happened at the same site.'));
+      metric(`${fmt.num(enr.ci_low, 2)}–${fmt.num(enr.ci_high, 2)}`, 'bootstrap 95% CI'),
+      metric(fmt.count(enr.n_eligible), 'eligible entries'),
+      metric(fmt.num(enr.auroc, 4), 'AUROC')),
+    h('p', { class: 'small' }, h('b', {}, 'Reason: '), g.reason));
 }
 
 function metric(value, label, cls) {
@@ -90,17 +87,49 @@ function metric(value, label, cls) {
 }
 
 // --------------------------------------------------------------------------
+// Enrichment, as two bars. The mockup's version of this said "12.4x".
+// --------------------------------------------------------------------------
+
+function enrichmentBars(enr) {
+  const ours = enr.t_observed;
+  const base = enr.null_mean;
+  const crit = enr.critical_value;
+  if (!Number.isFinite(ours)) return null;
+  const pct = (v) => `${Math.max(0, Math.min(100, v))}%`;
+
+  return h('div', {},
+    h('h3', {}, 'Ranking of known beneficial mutations'),
+    h('div', { class: 'enrichbars' },
+      h('div', { class: 'enrichrow' },
+        h('div', { class: 'lab' }, h('b', {}, 'PLASTIVORE'), 'position-matched'),
+        h('div', { class: 'track' }, h('div', { class: 'fill', style: { width: pct(ours) } })),
+        h('div', { class: 'val' }, fmt.num(ours, 2))),
+      h('div', { class: 'enrichrow' },
+        h('div', { class: 'lab' }, h('b', {}, 'Random baseline'), '10,000 draws'),
+        h('div', { class: 'track' }, h('div', { class: 'fill base', style: { width: pct(base) } })),
+        h('div', { class: 'val' }, fmt.num(base, 2))),
+      h('div', { class: 'enrichrow' },
+        h('div', { class: 'lab' }, h('b', {}, 'Pass threshold'), 'pre-registered'),
+        h('div', { class: 'track' }, h('div', { class: 'fill base', style: { width: pct(crit) } })),
+        h('div', { class: 'val' }, fmt.num(crit, 2)))),
+    h('p', { class: 'small faint' },
+      'T is the mean within-position percentile, so ',
+      h('b', {}, 'the null is exactly 50 by construction'),
+      ' — it is the average over all 19 substitutions available at a ',
+      'position. A benchmark mutation has to beat the other 18 things that ',
+      'could have happened at the same site.'));
+}
+
+// --------------------------------------------------------------------------
 // The histogram. Judge it by eye.
 // --------------------------------------------------------------------------
 
 function histogram(enr) {
   const counts = enr.null_histogram;
   const edges = enr.null_bin_edges;
-  if (!counts || !edges || counts.length + 1 !== edges.length) {
-    return h('p', { class: 'small faint' }, 'No baseline distribution returned.');
-  }
+  if (!counts || !edges || counts.length + 1 !== edges.length) return null;
 
-  const W = 660, H = 216, L = 44, R = 14, T = 12, B = 34;
+  const W = 660, H = 208, L = 40, R = 14, T = 14, B = 34;
   const iw = W - L - R, ih = H - T - B;
   const lo = edges[0], hi = edges[edges.length - 1];
   const maxN = Math.max(...counts);
@@ -126,8 +155,7 @@ function histogram(enr) {
     if (!Number.isFinite(v)) return;
     marks.push(s('line', { class: cls, x1: x(v), y1: T - 2, x2: x(v), y2: T + ih }));
     marks.push(s('text', {
-      class: 'axlab', x: Math.min(x(v) + 5, W - R - 118), y: T + dy,
-      text: label,
+      class: 'axlab', x: Math.min(x(v) + 5, W - R - 120), y: T + dy, text: label,
     }));
   };
   mark(enr.critical_value, 'crit',
@@ -136,13 +164,14 @@ function histogram(enr) {
 
   return h('div', {},
     h('h3', {}, 'The baseline this had to beat'),
-    s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-      'aria-label': `Null distribution of T with the observed value at ${fmt.num(enr.t_observed, 2)}` },
+    s('svg', {
+      viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img',
+      'aria-label': `Null distribution of T with the observed value at ${fmt.num(enr.t_observed, 2)}`,
+    },
       bars,
       s('line', { class: 'axis', x1: L, y1: T + ih, x2: W - R, y2: T + ih }),
       ticks, marks,
-      s('text', { class: 'axlab', x: L, y: H - 4, text: 'T — mean within-position percentile' }),
-      s('text', { class: 'axlab', x: 4, y: T + 8, text: 'draws' })),
+      s('text', { class: 'axlab', x: L, y: H - 3, text: 'T — mean within-position percentile' })),
     h('p', { class: 'small faint' },
       enr.method_label || '',
       '. Each draw substitutes a random alternative residue ',
@@ -152,13 +181,70 @@ function histogram(enr) {
 }
 
 // --------------------------------------------------------------------------
+// Recovered known mutations. Named, one row each, including the miss.
+// --------------------------------------------------------------------------
+
+function recovered(enr) {
+  const labels = enr.entry_labels || [];
+  const pcts = enr.per_entry_percentile || [];
+  const ids = enr.entry_ids || [];
+  if (!labels.length || labels.length !== pcts.length) return null;
+
+  const rows = labels.map((label, i) => {
+    const pct = pcts[i];
+    const ok = pct > 50;
+    return h('div', { class: 'row' },
+      h('span', { class: ok ? 'tick' : 'cross' }, ok ? tickIcon() : crossIcon()),
+      h('span', { class: 'src mono' }, label,
+        h('span', { class: 'sub' }, ids[i] || '')),
+      h('span', { class: 'cnt' }, fmt.num(pct, 1)));
+  });
+  const hits = pcts.filter((p) => p > 50).length;
+
+  return h('div', { class: 'recovered' },
+    h('h4', {}, 'Recovered known mutations'),
+    h('p', { class: 'small faint tight' },
+      'Published, measured, beneficial. The figure is each one’s percentile ',
+      'among the 19 substitutions available at its own position.'),
+    h('p', { class: 'tight' },
+      h('b', {}, `${fmt.count(hits)} of ${fmt.count(pcts.length)}`),
+      ' rank above the within-position median.'),
+    rows,
+    h('p', { class: 'small faint', style: { marginTop: '10px' } },
+      'The one below 50 is shown rather than dropped. A recovery panel that ',
+      'only lists successes is a marketing claim, not a measurement.'));
+}
+
+/** Line icons, drawn. Dingbat glyphs depend on whatever font the machine
+ *  happens to have, and the rule for this app is line icons or none. */
+function tickIcon() {
+  return s('svg', { width: 13, height: 13, viewBox: '0 0 14 14', fill: 'none',
+    stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round',
+    'stroke-linejoin': 'round' },
+    s('path', { d: 'M2.5 7.4 5.6 10.5 11.5 3.8' }));
+}
+
+function crossIcon() {
+  return s('svg', { width: 13, height: 13, viewBox: '0 0 14 14', fill: 'none',
+    stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round' },
+    s('path', { d: 'M3.4 3.4 10.6 10.6M10.6 3.4 3.4 10.6' }));
+}
+
+function pullquote() {
+  return h('div', { class: 'pullquote' },
+    'The system has to enrich for known winners before it is allowed to ',
+    'propose new ones.',
+    h('cite', {}, 'PLASTIVORE design principle — enforced as a 409, not as a convention'));
+}
+
+// --------------------------------------------------------------------------
 
 function conditionsTable(g) {
   const c = g.conditions || {};
   const rows = Object.entries(c).map(([key, v]) => h('tr', { class: v.met ? '' : 'dim' },
     h('td', { class: 'mono' }, key),
     h('td', {}, v.description),
-    h('td', { class: 'n mono' }, formatConditionValue(key, v.value)),
+    h('td', { class: 'n mono' }, key === 'i' ? fmt.pval(v.value) : fmt.num(v.value, 2)),
     h('td', {}, h('span', { class: `chip ${v.met ? 'quiet' : 'fail'}` }, v.met ? 'met' : 'not met'))));
 
   return h('div', {},
@@ -173,10 +259,6 @@ function conditionsTable(g) {
       h('b', {}, 'A significant p with T below 60 is a FAIL'), ' — ',
       'the criterion refuses to let a large sample turn a trivial effect into ',
       'a pass.'));
-}
-
-function formatConditionValue(key, v) {
-  return key === 'i' ? fmt.pval(v) : fmt.num(v, 2);
 }
 
 function baselines(enr) {
@@ -274,7 +356,7 @@ function enrichmentCaveats(enr) {
 }
 
 // --------------------------------------------------------------------------
-// Freeze proof - panel 07
+// Freeze proof
 // --------------------------------------------------------------------------
 
 export function renderFreeze() {
@@ -317,7 +399,8 @@ export async function run() {
   store.set({ gateRunning: true });
   render();
   try {
-    const g = await api.runGate(store.get().scaffold ? store.get().scaffold.id : 'ispetase_wt');
+    const st = store.get();
+    const g = await api.runGate(st.scaffold ? st.scaffold.id : 'ispetase_wt');
     store.set({
       gate: g,
       token: g.token ? g.token.token : null,

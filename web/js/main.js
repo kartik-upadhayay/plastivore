@@ -1,8 +1,8 @@
 // Boot, routing, the header strip, and the design run.
 //
-// The app opens on VALIDATION, not on the design panel. Position is an
-// argument: the first thing anyone sees is the test the scoring had to pass,
-// not the output it produced.
+// The app opens on the HOMEPAGE (Image A, screen 1). From there the first
+// invited click is "See the validation" — position is an argument, and the
+// argument is that the test comes before the output.
 
 import { h, s, el, fill } from './dom.js';
 import fmt from './fmt.js';
@@ -18,12 +18,35 @@ import carbon from './panels/carbon.js';
 import scaffolds from './panels/scaffolds.js';
 import sequence from './panels/sequence.js';
 import structure from './panels/structure.js';
+import home from './panels/home.js';
+import variant from './panels/variant.js';
+import about from './panels/about.js';
 
-const ROUTES = ['design', 'results', 'validation', 'impact', 'library'];
+const ROUTES = ['home', 'design', 'results', 'variant', 'validation', 'impact',
+  'library', 'about'];
 
 // Large enough that the whole first front is present for the plot and the
 // table is a shortlist a lab could actually work from.
 const TOP_K = 50;
+
+//: The stepper from Image A, screen 2. Each step is also a destination, so the
+//: sidebar never stops being one click to "how do you know this works?".
+const STEPS = [
+  ['01', 'Specify feedstock', 'design'],
+  ['02', 'Search design space', 'results'],
+  ['03', 'Validate predictions', 'validation'],
+  ['04', 'Review candidates', 'variant'],
+  ['05', 'Estimate impact', 'impact'],
+];
+
+//: The four pipeline stages. Image B's best idea, in Image A's palette, driven
+//: by the stage times run_design actually measures rather than by a timer.
+const STAGES = [
+  ['01', 'Retrieval', 'Scaffolds, structure, cached matrices', null],
+  ['02', 'Generation', 'Explore the mutation space, apply the veto', 'generate and veto'],
+  ['03', 'Prediction', 'Score against the feedstock', 'score against the feedstock'],
+  ['04', 'Translation', 'Rank, then the carbon scenario', 'non-dominated sort'],
+];
 
 // --------------------------------------------------------------------------
 // The header strip. Updated from EVERY response, so it cannot drift.
@@ -67,9 +90,11 @@ function paintStrip() {
 // --------------------------------------------------------------------------
 
 function route() {
-  const want = (location.hash || '#validation').slice(1);
-  const name = ROUTES.includes(want) ? want : 'validation';
+  const want = (location.hash || '#home').slice(1);
+  const name = ROUTES.includes(want) ? want : 'home';
   store.set({ route: name });
+
+  document.body.classList.toggle('home', name === 'home');
   for (const r of ROUTES) {
     const view = el(`view-${r}`);
     if (view) view.classList.toggle('on', r === name);
@@ -77,9 +102,31 @@ function route() {
   for (const a of document.querySelectorAll('#nav a')) {
     a.classList.toggle('on', a.dataset.route === name);
   }
+  paintStepper();
   window.scrollTo(0, 0);
+
+  if (name === 'home') home.render();
   if (name === 'results') { results.render(); pareto.render(); structure.render(); }
+  if (name === 'variant') variant.render();
   if (name === 'impact') carbon.render();
+  if (name === 'about') about.render();
+}
+
+function paintStepper() {
+  const st = store.get();
+  const here = STEPS.findIndex((x) => x[2] === st.route);
+  // Image A shows the stepper on the feedstock screen only. The nav carries
+  // icons everywhere else, so the sidebar never holds two numbered lists.
+  const box = el('stepper');
+  if (box) box.style.display = st.route === 'design' ? '' : 'none';
+  fill('stepper',
+    h('div', { class: 'steplabel' }, 'Workflow'),
+    STEPS.map(([n, label, target], i) => h('a', {
+      href: `#${target}`,
+      class: `${st.route === target ? 'on' : ''} ${here > -1 && i < here ? 'done' : ''}`,
+    },
+      h('span', { class: 'dot' }, n),
+      h('span', {}, label))));
 }
 
 function paintNavFlag() {
@@ -90,6 +137,22 @@ function paintNavFlag() {
   const ok = st.gate.overall === 'PASS';
   flag.textContent = ok ? 'PASS' : st.gate.overall;
   flag.className = `flag ${ok ? 'ok' : 'lock'}`;
+}
+
+// --------------------------------------------------------------------------
+// Tabs on the results view
+// --------------------------------------------------------------------------
+
+let resultsTab = 'Design space';
+const RESULT_TABS = ['Design space', 'Ranked candidates'];
+
+function paintResultTabs() {
+  fill('results-tabs', RESULT_TABS.map((t) => h('button', {
+    class: t === resultsTab ? 'on' : '',
+    onclick: () => { resultsTab = t; paintResultTabs(); },
+  }, t)));
+  el('tab-pareto').style.display = resultsTab === 'Design space' ? '' : 'none';
+  el('tab-table').style.display = resultsTab === 'Ranked candidates' ? '' : 'none';
 }
 
 // --------------------------------------------------------------------------
@@ -135,13 +198,17 @@ async function runDesign() {
   pareto.render();
   structure.render();
   carbon.render();
+  variant.render();
+  if (store.get().route === 'home') home.render();
 }
 
-function selectVariant(id) {
+function selectVariant(id, opts) {
   store.set({ selectedVariantId: id });
   results.render();
   pareto.render();
   structure.render();
+  variant.render();
+  if (opts && opts.open) location.hash = '#variant';
 }
 
 // --------------------------------------------------------------------------
@@ -152,65 +219,77 @@ function renderPipeline() {
   const st = store.get();
   const d = st.design;
   const after = el('pipeline-after');
-
-  const stages = d && d.stage_ms ? Object.entries(d.stage_ms) : [];
+  const ms = (d && d.stage_ms) || {};
   after.textContent = d ? `Layer B ${fmt.ms(d.layer_b_ms)}` : '';
 
   fill('pipeline-body',
+    h('div', { class: 'stagestrip' }, STAGES.map(([n, title, sub, key], i) => {
+      const running = st.designRunning;
+      const done = !!d && !running;
+      const isRunning = running && i > 0;
+      return h('div', {
+        class: `stagecard ${done ? 'done' : ''} ${isRunning ? 'run' : ''}`,
+      },
+        h('span', { class: `statedot ${done || (running && i === 0) ? 'done' : (isRunning ? 'run' : '')}` }),
+        h('span', { class: 'title' },
+          h('span', { class: 'n' }, n), title,
+          h('span', { class: 'sub' }, sub),
+          key && ms[key] !== undefined
+            ? h('span', { class: 'ms' }, fmt.ms(ms[key]))
+            : (i === 0 && st.health
+              ? h('span', { class: 'ms' }, `${fmt.secs(st.health.warm_seconds)} at startup`)
+              : null)));
+    })),
+
+    d ? progressBar(d) : null,
+
     h('p', { class: 'small' },
       h('b', {}, 'Layer A'), ' is a pure function of sequence, structure and ',
       'model weights, so it is cached. ', h('b', {}, 'Layer B'), ' is everything ',
-      'downstream of a number a judge can change, so it is recomputed on every ',
+      'downstream of a number you can change, so it is recomputed on every ',
       'request and never memoised.'),
 
-    st.designRunning
-      ? h('div', { class: 'small' }, h('span', { class: 'spin' }), ' running Layer B…')
-      : null,
-
-    stages.length
-      ? h('div', {},
-        h('div', { class: 'stages' },
-          stages.map(([name, ms]) => h('span', { class: 'stage done' },
-            name, ' ', h('span', { class: 'mono' }, fmt.ms(ms))))),
-        stageBars(stages, d.layer_b_ms))
-      : h('p', { class: 'small faint' },
-        st.designLocked ? 'Locked until the gate passes.' : 'No run yet.'),
-
-    d ? jitterNote(st) : null,
-
-    h('div', { class: 'note' },
-      h('b', {}, 'Layer A warm-up: '),
-      st.health
-        ? `${fmt.secs(st.health.warm_seconds)} before the server started listening. `
-        : '',
-      'ESM-2 cold start is paid once, at startup, while nobody is watching — ',
-      'not on the first question anyone asks.'),
+    d ? jitterNote(st) : h('p', { class: 'small faint' },
+      st.designLocked ? 'Locked until the gate passes.' : 'No run yet.'),
 
     st.health && st.health.warm_detail
-      ? h('table', {},
-        h('thead', {}, h('tr', {}, h('th', {}, 'warm-up step'), h('th', { class: 'n' }, 'seconds'))),
-        h('tbody', {}, Object.entries(st.health.warm_detail).map(([k, v]) =>
-          h('tr', {}, h('td', {}, k), h('td', { class: 'n' }, fmt.num(v, 2))))))
+      ? h('details', {},
+        h('summary', { class: 'small faint', style: { cursor: 'pointer' } },
+          'Layer A warm-up detail'),
+        h('table', {},
+          h('thead', {}, h('tr', {}, h('th', {}, 'warm-up step'), h('th', { class: 'n' }, 'seconds'))),
+          h('tbody', {}, Object.entries(st.health.warm_detail).map(([k, v]) =>
+            h('tr', {}, h('td', {}, k), h('td', { class: 'n' }, fmt.num(v, 2)))))),
+        h('p', { class: 'small faint' },
+          'Paid once, at startup, while nobody is watching — not on the ',
+          'first question anyone asks.'))
       : null);
 }
 
-function stageBars(stages, total) {
-  const W = 480, H = 22, L = 0;
-  let x = L;
-  const segs = [];
-  // A ramp of the accent, not a palette: amber carries a meaning of its own
-  // in this app (our assumption), and a stage is not an assumption.
+function progressBar(d) {
+  const stages = Object.entries(d.stage_ms || {});
+  if (!stages.length) return null;
+  const W = 480;
+  let x = 0;
+  // A ramp of the accent, not a palette: amber carries a meaning of its own in
+  // this app (our assumption), and a stage is not an assumption.
   const colours = ['#0d5c4a', '#2f7d68', '#6aa696', '#bcd9d0'];
-  stages.forEach(([name, ms], i) => {
-    const w = (ms / total) * W;
-    // raw-number: SVG geometry, not display copy.
-    segs.push(s('rect', { x: x.toFixed(1), y: 4, width: Math.max(w, 0.5).toFixed(1), height: 12,
-      fill: colours[i % colours.length] },
-      s('title', { text: `${name}: ${fmt.ms(ms)}` })));
+  const segs = stages.map(([name, v], i) => {
+    const w = (v / d.layer_b_ms) * W;
+    // raw-number: SVG coordinate, not display copy.
+    const seg = s('rect', {
+      x: x.toFixed(1), y: 0, width: Math.max(w, 0.5).toFixed(1), height: 10,
+      fill: colours[i % colours.length],
+    }, s('title', { text: `${name}: ${fmt.ms(v)}` }));
     x += w;
+    return seg;
   });
-  return s('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', height: H, role: 'img',
-    'aria-label': 'Share of Layer B time by stage' }, segs);
+  return h('div', {},
+    s('svg', { viewBox: `0 0 ${W} 10`, width: '100%', height: 10, role: 'img',
+      'aria-label': 'Share of Layer B time by stage' }, segs),
+    h('div', { class: 'stages' }, stages.map(([name, v]) =>
+      h('span', { class: 'stage done' }, name, ' ',
+        h('span', { class: 'mono' }, fmt.ms(v))))));
 }
 
 function jitterNote(st) {
@@ -225,12 +304,19 @@ function jitterNote(st) {
 }
 
 // --------------------------------------------------------------------------
-// The gate banner above the results
+// The gate banner above the results, and the verdict chip beside the H1
 // --------------------------------------------------------------------------
 
 function renderGateBanner() {
   const st = store.get();
   const g = st.gate;
+  const chip = el('gate-verdict-chip');
+  if (chip) {
+    chip.replaceChildren(g
+      ? h('span', { class: `chip ${g.overall === 'PASS' ? 'pass' : 'fail'}` },
+        g.overall === 'PASS' ? 'validation passed' : `validation ${g.overall}`)
+      : h('span', { class: 'chip grey' }, 'not run'));
+  }
   if (!g) { fill('results-gate-banner'); return; }
   const ok = g.overall === 'PASS';
   const enr = g.enrichment || {};
@@ -257,6 +343,7 @@ async function boot() {
   provenance.init(runDesign);
 
   window.addEventListener('hashchange', route);
+  paintResultTabs();
 
   try {
     const [health, list, bench, g, lca, prov] = await Promise.all([
@@ -304,11 +391,13 @@ async function boot() {
   carbon.render();
   scaffolds.render();
   sequence.render();
+  about.render();
+  home.render();
   route();
 
-  // The gate already ran at server startup, so a token is usually in hand.
-  // If the design path is open, produce a first result so the app is never
-  // sitting on an empty table waiting to be asked.
+  // The gate already ran at server startup, so a token is usually in hand. If
+  // the design path is open, produce a first result so the app is never sitting
+  // on an empty table waiting to be asked.
   if (!store.get().designLocked) await runDesign();
 }
 

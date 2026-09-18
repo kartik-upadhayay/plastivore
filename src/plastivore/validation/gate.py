@@ -250,12 +250,13 @@ def run_gate(
     eligible, excluded = bench.eligible(
         scaffold_id=scaffold_id, covered_positions=covered
     )
-    positions, mutants, ids = [], [], []
+    positions, mutants, ids, labels = [], [], [], []
     for e in eligible:
         _wt, pos, mt = BenchmarkVariant.parse_mutation(e.mutations[0])
         positions.append(pos)
         mutants.append(mt)
         ids.append(e.entry_id)
+        labels.append(e.mutations[0])
 
     observed_raw = [esm_raw(p, m) for p, m in zip(positions, mutants)]
 
@@ -318,6 +319,7 @@ def run_gate(
         },
         criterion=c,
     )
+    enr.entry_labels = labels
 
     # ---- stability sign agreement (reported, non-gating) --------------
     records: list[tuple[str, str, float]] = []

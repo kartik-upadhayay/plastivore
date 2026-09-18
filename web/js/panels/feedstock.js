@@ -69,9 +69,6 @@ export function render() {
           'Scales the annual interval only. It does not touch the ranking.'))),
 
     h('div', { class: 'btnrow' },
-      h('button', { class: 'primary', onclick: () => onRun(),
-        disabled: st.designLocked || st.designRunning },
-        st.designRunning ? 'running…' : 'Run design'),
       h('button', { class: 'ghost small', onclick: pinCurrent },
         pin ? 'Re-pin for comparison' : 'Pin for comparison'),
       pin ? h('button', { class: 'ghost small', onclick: clearPin }, 'Clear pin') : null,
@@ -81,12 +78,51 @@ export function render() {
       'A pinned spec is drawn as a ghost front behind the live one, so the ',
       'front is watched moving rather than compared from memory.') : null,
 
+    designSpace(st),
+
     st.designLocked
       ? h('div', { class: 'bad', style: { marginTop: '12px' } },
         h('b', {}, 'Design is locked. '),
         'The validation gate has not passed in this session, so ',
         h('code', {}, 'POST /api/design'), ' returns ', h('b', {}, '409'), '.')
       : null);
+}
+
+// --------------------------------------------------------------------------
+// The DESIGN SPACE callout - Image A, screen 2.
+//
+// The mockup says "12,481 candidate mutations" and "Estimated time: 2-5
+// minutes". Both are invented, and the second one is the more damaging: this
+// pipeline returns in a fraction of a second, so promising minutes would make
+// the thing look slower than it is AND set an expectation it does not meet.
+// --------------------------------------------------------------------------
+
+function designSpace(st) {
+  const d = st.design;
+  const n = d ? d.n_proposed : null;
+  return h('div', { class: 'designspace' },
+    h('div', {},
+      h('div', { class: 'lab' }, 'Design space'),
+      h('div', { class: 'big' }, n === null ? '—' : fmt.count(n)),
+      h('div', { class: 'cap' }, 'candidate variants proposed')),
+    h('div', { class: 'why' },
+      d
+        ? h('span', {},
+          'Every substitution at each of the ',
+          h('b', {}, fmt.count(d.coverage.intersection)),
+          ' positions where both objectives are defined, plus combinations. ',
+          h('b', {}, fmt.count(d.vetoes ? d.vetoes.vetoed : 0)),
+          ' were vetoed at the catalytic triad before ranking.')
+        : 'Based on the selected parameters and the structural constraints.'),
+    h('div', { class: 'go' },
+      h('button', {
+        class: 'primary', onclick: () => onRun(),
+        disabled: st.designLocked || st.designRunning,
+      }, st.designRunning ? 'running…' : 'Run PLASTIVORE →'),
+      h('div', { class: 'after' },
+        d
+          ? `Last run: Layer B ${fmt.ms(d.layer_b_ms)}`
+          : 'Layer A is already resident, so this is Layer B only.')));
 }
 
 function selectField(f, spec) {

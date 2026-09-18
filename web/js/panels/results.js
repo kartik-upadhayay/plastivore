@@ -104,9 +104,14 @@ function table(d, selected) {
     return h('tr', {
       class: `pick ${v.variant_id === selected ? 'sel' : ''}`,
       onclick: () => onSelect(v.variant_id),
+      ondblclick: () => onSelect(v.variant_id, { open: true }),
       title: [esm.caveat, fit.caveat].filter(Boolean).join('  |  '),
     },
-      h('td', { class: 'mono' }, v.variant_id),
+      h('td', { class: 'mono' },
+        h('a', {
+          href: '#variant',
+          onclick: (e) => { e.stopPropagation(); onSelect(v.variant_id, { open: true }); },
+        }, v.variant_id)),
       h('td', {},
         h('span', { class: 'mono' }, fmt.mutations(v.mutations)),
         zone ? h('span', { class: 'sub' }, zone) : null,
@@ -138,6 +143,7 @@ function table(d, selected) {
         h('th', { class: 'n' }, 'kg CO₂e/t'))),
       h('tbody', {}, rows)),
     h('p', { class: 'small faint' },
+      'Click a row to select it; click the variant id to open its detail. ',
       'The stability axis is a ', h('b', {}, 'proxy in arbitrary units'),
       ' — ProteinMPNN designability. It is not a free energy and it is ',
       'not a force field.'));

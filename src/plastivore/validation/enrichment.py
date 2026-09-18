@@ -128,6 +128,11 @@ class EnrichmentResult:
     ablation: dict[str, float]
 
     caveats: list[str] = field(default_factory=list)
+    #: The full substitution as published, e.g. "S121E". A DISPLAY LABEL only:
+    #: the recovered-mutations panel has to name what it recovered, and
+    #: `mutations` above carries just the mutant residue. It carries no effect
+    #: size, so the page still cannot assemble the result the server computed.
+    entry_labels: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         d = {

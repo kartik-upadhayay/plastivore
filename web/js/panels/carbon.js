@@ -28,7 +28,8 @@ export function render() {
       'published as ranges, and collapsing a range to a single number invents ',
       'precision no source supports.'),
 
-    headline(lca, st),
+    headline(lca, d),
+    lifecycle(lca),
     d ? variantBars(d) : h('p', { class: 'small faint' }, 'Run a design to see per-variant intervals.'),
     d && d.lca_sensitivity ? tornado(d.lca_sensitivity) : null,
     parameters(lca),
@@ -37,26 +38,79 @@ export function render() {
 
 // --------------------------------------------------------------------------
 
-function headline(lca, st) {
+function headline(lca, d) {
   const perT = lca.headline_per_tonne;
   const annual = lca.headline_annual;
+  const published = (d && d.lca_sensitivity ? d.lca_sensitivity : [])
+    .filter((r) => !r.is_assumption)
+    .reduce((a, r) => a + r.share_of_spread, 0);
+
+  // Image A puts three large figures here. The mockup's were 1,420 kg,
+  // 50,000 t/yr and 71,000 t/yr - a point estimate, a round plant size and a
+  // product of the two. All three are replaced by what the model computes, and
+  // the first two are intervals because that is what the parameters support.
   return h('div', {},
-    h('h3', {}, 'Unconditioned headline'),
-    h('div', { class: 'metrics' },
-      h('div', { class: 'metric' },
-        h('span', { class: 'v accent' }, fmt.interval(perT, { withUnit: false })),
-        h('span', { class: 'l' }, 'kg CO₂e avoided per tonne')),
-      h('div', { class: 'metric' },
-        h('span', { class: 'v accent' }, fmt.interval(annual, { withUnit: false })),
-        h('span', { class: 'l' }, 't CO₂e per year at 100,000 t/yr')),
-      h('div', { class: 'metric' },
-        h('span', { class: 'v' }, fmt.band(perT)),
-        h('span', { class: 'l' }, 'Monte Carlo p05–p95, per tonne'))),
+    h('div', { class: 'bigrow' },
+      h('div', { class: 'cell' },
+        h('span', { class: 'v' }, fmt.interval(perT, { withUnit: false })),
+        h('span', { class: 'u' }, 'kg CO₂e avoided per tonne of polyester'),
+        h('span', { class: 'n' }, `Monte Carlo p05–p95 ${fmt.band(perT)}`)),
+      h('div', { class: 'cell' },
+        h('span', { class: 'v' }, fmt.interval(annual, { withUnit: false })),
+        h('span', { class: 'u' }, 't CO₂e avoided per year'),
+        h('span', { class: 'n' }, 'at a 100,000 t/yr line')),
+      h('div', { class: 'cell' },
+        h('span', { class: 'v' }, published ? fmt.ratePct(published) : '—'),
+        h('span', { class: 'u' }, 'of the interval width comes from published ranges'),
+        h('span', { class: 'n' }, 'not from our two assumptions'))),
     h('p', { class: 'small faint' },
       'The p05–p95 band comes from 20,000 draws and is narrower than the ',
       'analytic bounds. It is ', h('b', {}, 'not'), ' a midpoint and it is not ',
       'a better estimate — it is what the sampling says, shown beside what ',
       'the arithmetic guarantees.'));
+}
+
+// --------------------------------------------------------------------------
+// The life-cycle comparison. Image A, screen 6.
+// --------------------------------------------------------------------------
+
+function lifecycle(lca) {
+  const rows = lca.lifecycle || [];
+  if (!rows.length) return null;
+  const max = Math.max(...rows.filter((r) => r.interval).map((r) => r.interval.high));
+
+  return h('div', {},
+    h('h3', {}, 'Life-cycle comparison, per tonne of polyester'),
+    h('div', { class: 'lifecycle' }, rows.map((r) => h('div', {
+      class: `lcrow ${r.ours ? 'ours' : ''}`, title: r.source,
+    },
+      h('div', { class: 'lab' }, r.label),
+      h('div', { class: 'track' },
+        r.interval
+          ? h('div', {
+            class: 'fill',
+            // The bar SPANS low to high, so its width is the difference. Using
+            // `high` as the width made every bar start at zero and run off the
+            // right edge, which clipped the figure beside it.
+            style: {
+              width: `${((r.interval.high - r.interval.low) / max) * 100}%`,
+              marginLeft: `${(r.interval.low / max) * 100}%`,
+            },
+          })
+          : null),
+      h('div', { class: 'val' }, r.interval
+        ? fmt.interval(r.interval, { withUnit: false })
+        : h('span', { class: 'chip amberq' }, 'not modelled'))))),
+    h('div', { class: 'warn' },
+      h('b', {}, 'Mechanical recycling is deliberately absent. '),
+      rows.find((r) => !r.modelled)
+        ? rows.find((r) => !r.modelled).source
+        : '',
+      ' Showing the gap is more honest than filling it.'),
+    h('p', { class: 'small faint' },
+      'Each bar spans its published range rather than sitting at a single ',
+      'value, so the overlap between virgin and enzymatic is visible. That ',
+      'overlap is real and a point estimate would hide it.'));
 }
 
 // --------------------------------------------------------------------------
