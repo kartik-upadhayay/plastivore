@@ -226,3 +226,30 @@ The manifest carries the `caveats` array, so **the qualifications travel with
 the artefact**. A CSV that outlives the demo should not outlive its caveats.
 
 Per the hard constraints: **ship a local file, and offer a link.** Both.
+
+---
+
+## As built — Phase 6
+
+The `POST /api/design` response shipped with these names. Where they differ
+from the sketch above, the shipped name is authoritative.
+
+| Field | Notes |
+|---|---|
+| `variants[]` | each carries `boundary_point`, `active_site_zone`, `is_knee` |
+| `vetoes` | an object, not an array: `{total_proposed, vetoed, first_shell, reasons, summary}`. **Always present, including at zero** |
+| `n_proposed` vs `n_candidates` | proposed is before the active-site veto; candidates is what was ranked |
+| `stage_ms` | measured per pipeline stage, so the stage strip shows real times |
+| `lca_sensitivity[]` | the exact spread decomposition (D-028) |
+| `scatter` | `{columns, sampled, of, stride, points}` — a stride sample of the whole search, **plus every front-1 point regardless of stride**. Last in the payload because it is bulky |
+
+### Two invariants that are not in the sketch
+
+**Every response is strict JSON.** `routes.finite()` removes non-finite floats
+before serialisation and `allow_nan=False` is armed behind it. Python's parser
+accepts `Infinity`; the browser's does not, and `/api/design` really did emit
+it (D-026).
+
+**`crowding_distance` is `null` for a front's extreme points**, with
+`boundary_point: true` beside it. The infinity was meaningful, so it is named
+rather than dropped.

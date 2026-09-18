@@ -232,3 +232,35 @@ can be dropped.
 
 **Never cut:** the Layer A/B header strip, the recompute button, the
 server-emitted caveats, or interval-only rendering.
+
+---
+
+## Built — Phase 6
+
+Everything above shipped, with these deviations worth recording.
+
+- **The sidebar order is as specified** (`New design · Results · Validation ·
+  Impact · Library`) but **the app opens on Validation**, because the demo
+  script's Beat 2 opens on the gate panel before showing a single prediction.
+  The Results view carries a condensed verdict banner above the table, so the
+  argument "validation sits above output" is made in both places.
+- **`showDominated` defaults to ON.** A clean front on an empty axis looks like
+  a drawing; the same front against 2,053 plotted candidates looks like a
+  search. The toggle reads "Hide dominated".
+- **Point radius encodes the number of substitutions**, which makes the
+  additivity bias visible rather than merely disclosed: summed per-substitution
+  scores grow with mutational load, so the large points drift right on their
+  own.
+- **The tornado is an exact decomposition, not a sampled one** (D-028). A
+  conventional tornado needs a central case and this model does not have one.
+- **The 3D viewer loads lazily** from `vendor/3Dmol-min.js`, so a viewer failure
+  cannot stop the rest of the page rendering. Three fallbacks are wired: script
+  load failure, structure fetch failure, and WebGL refused by the display.
+- `dom.js` was added: a 60-line element builder. Everything the server sends
+  goes in through `textContent`, so a caveat or a scaffold note cannot become
+  markup.
+
+**`tests/test_frontend_contract.py` is the audit this document asked for.**
+There is no bundler, so nothing else catches a mistyped import path or a font
+that was never vendored, and a broken relative path is a blank page at the
+venue.

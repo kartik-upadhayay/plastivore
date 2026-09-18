@@ -25,6 +25,11 @@ from plastivore.cache.provenance import ProvenanceLog
 from plastivore.lca.model import LcaModel
 from plastivore.models.esm import percentile_of
 from plastivore.registry import scaffolds
+from plastivore.score.active_site import (
+    FIRST_SHELL_A,
+    classify_candidate,
+    veto_report,
+)
 from plastivore.score.combine import (
     ADDITIVITY_CAVEAT,
     Candidate,
@@ -148,6 +153,14 @@ def run_design(
 
     # ---- Layer B begins. Everything below is recomputed every run. -------
     t0 = time.perf_counter()
+    stage_ms: dict[str, float] = {}
+    _mark = t0
+
+    def _stage(name: str) -> None:
+        nonlocal _mark
+        now = time.perf_counter()
+        stage_ms[name] = (now - _mark) * 1000.0
+        _mark = now
 
     singles = generate_singles(
         positions=intersection,
@@ -156,9 +169,40 @@ def run_design(
         mpnn_score=mpnn_at,
         geometry_at=lambda p: geo_lookup[p],
     )
-    candidates: list[Candidate] = list(singles)
+    proposed: list[Candidate] = list(singles)
     if include_combinations:
-        candidates += generate_combinations(singles)
+        proposed += generate_combinations(singles)
+
+    # ---- the active-site veto ---------------------------------------------
+    # ProteinMPNN will happily propose mutating the catalytic serine to
+    # something that packs better, because it measures designability, not
+    # catalysis. A HARD VETO CANNOT BE OUTVOTED by a large gain on another
+    # axis, which is exactly why this is a filter and not a penalty.
+    #
+    # The count is carried through to the response. A filter nobody can see is
+    # indistinguishable from a filter that does not exist.
+    verdicts = [
+        classify_candidate(
+            c.positions,
+            triad=s.scaffold.catalytic_triad,
+            min_triad_distance_A=c.min_triad_distance_A,
+            oxyanion_hole=s.scaffold.oxyanion_hole,
+        )
+        for c in proposed
+    ]
+    vetoes = veto_report(verdicts)
+    candidates: list[Candidate] = []
+    zones: list[str] = []
+    n_singles_kept = 0
+    for c, v in zip(proposed, verdicts):
+        if v.vetoed:
+            continue
+        candidates.append(c)
+        zones.append(v.zone.value)
+        if not c.is_combination:
+            n_singles_kept += 1
+
+    _stage("generate and veto")
 
     esm_all = [c.esm_score for c in candidates]
 
@@ -171,6 +215,8 @@ def run_design(
         )
         rows.append((c, fit))
 
+    _stage("score against the feedstock")
+
     obj = np.array([[c.esm_score, fit] for c, fit in rows], dtype=np.float64)
     res = pareto(
         obj,
@@ -181,6 +227,7 @@ def run_design(
         },
     )
     chosen = select_top_k(res, top_k)
+    _stage("non-dominated sort")
 
     shortlist = []
     for rank_i, idx in enumerate(chosen, start=1):
@@ -200,9 +247,11 @@ def run_design(
                 "co2e_per_tonne": interval,
                 "co2e_annual": annual,
                 "is_knee": res.knee_index is not None and idx == res.knee_index,
+                "active_site_zone": zones[idx],
             }
         )
 
+    _stage("carbon Monte Carlo")
     layer_b_ms = (time.perf_counter() - t0) * 1000.0
 
     caveats = [
@@ -230,6 +279,22 @@ def run_design(
             f"structure, so {dropped * 19} single mutants were dropped rather "
             f"than scored on a partial axis."
         )
+    if vetoes.vetoed:
+        caveats.append(
+            f"{vetoes.summary()}. Catalytic-triad substitutions are removed "
+            f"before ranking rather than penalised, because a large enough "
+            f"gain on another axis could otherwise surface a dead enzyme."
+        )
+    if vetoes.first_shell:
+        caveats.append(
+            f"{vetoes.first_shell} surviving candidates sit in the first shell "
+            f"(within {FIRST_SHELL_A:.0f} A of the triad). They "
+            f"are FLAGGED, not removed: the first shell is where real activity "
+            f"gains come from. The discrete FIRST_SHELL_PENALTY constant is "
+            f"deliberately NOT applied on top, because the feedstock-fit model "
+            f"already carries a continuous active-site proximity term and "
+            f"applying both would double-count the same effect."
+        )
 
     return {
         "scaffold": s,
@@ -237,12 +302,17 @@ def run_design(
         "shortlist": shortlist,
         "pareto": res,
         "n_candidates": len(candidates),
-        "n_singles": len(singles),
-        "n_combinations": len(candidates) - len(singles),
+        "n_proposed": len(proposed),
+        "n_singles": n_singles_kept,
+        "n_combinations": len(candidates) - n_singles_kept,
+        "vetoes": vetoes,
+        "zones": zones,
+        "objectives": obj,
         "intersection": len(intersection),
         "esm_positions": len(esm_positions),
         "mpnn_positions": len(mpnn_positions),
         "layer_b_ms": layer_b_ms,
+        "stage_ms": stage_ms,
         "caveats": caveats,
         "lca": lca,
     }

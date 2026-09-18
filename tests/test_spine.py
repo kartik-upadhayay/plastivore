@@ -162,9 +162,24 @@ def test_coverage_intersection_is_reported_not_hidden(baseline):
 def test_combinatorial_variants_are_generated(baseline):
     """FAST-PETase is 5 substitutions; single-mutant output does not meet spec."""
     assert baseline["n_combinations"] > 0
-    assert baseline["n_singles"] == 262 * 19
     sizes = {r["candidate"].n_mutations for r in baseline["shortlist"]}
     assert max(sizes) > 1
+
+
+def test_every_covered_position_is_proposed_then_the_triad_is_vetoed(baseline):
+    """Generation is exhaustive; the ACTIVE-SITE VETO is what narrows it.
+
+    262 covered positions x 19 substitutions are proposed, and the 3 x 19
+    substitutions at the catalytic triad are then removed before ranking. The
+    arithmetic is asserted rather than the final number alone, so the veto
+    cannot silently stop being applied.
+    """
+    proposed_singles = 262 * 19
+    vetoed = 3 * 19
+    assert baseline["n_proposed"] == proposed_singles + baseline["n_combinations"]
+    assert baseline["vetoes"].vetoed == vetoed
+    assert baseline["n_singles"] == proposed_singles - vetoed
+    assert baseline["n_candidates"] == baseline["n_proposed"] - vetoed
 
 
 def test_caveats_are_server_emitted_and_non_empty(baseline):

@@ -25,6 +25,16 @@ from plastivore.hashing import CANONICAL_AA, canonical_sequence
 #: RTX 5050. Used only to set expectations, never as a promise.
 SECONDS_PER_POSITION = 7.4 / 290.0
 
+#: What it costs to get the model onto the GPU when it is not already there.
+#: Measured at 7.89 s on a cold page cache and 3.44 s on a warm one, so the
+#: upper end is quoted.
+#:
+#: THIS USED TO BE LEFT OUT OF THE ESTIMATE, and the panel told a judge "about
+#: 3 s" for a 129-residue sequence that then took 8.5 s. A stated expectation
+#: is only worth something if it is met, so the load is quoted whenever the
+#: model is not resident, and dropped the moment it is.
+MODEL_LOAD_SECONDS = 8.0
+
 #: Below this, ESM-2 has very little context and the scan is near-meaningless.
 MIN_LENGTH = 20
 
@@ -59,6 +69,7 @@ class SequenceValidation:
     warnings: list[str] = field(default_factory=list)
     detected: str = "protein"
     estimated_scan_seconds: float = 0.0
+    model_resident: bool = False
     header: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
@@ -69,6 +80,7 @@ class SequenceValidation:
             "warnings": self.warnings,
             "detected": self.detected,
             "estimated_scan_seconds": round(self.estimated_scan_seconds, 1),
+            "model_resident": self.model_resident,
             "header": self.header,
         }
 
@@ -101,19 +113,27 @@ def looks_like_nucleotides(seq: str) -> str | None:
     return "DNA"
 
 
-def validate_sequence(raw: str) -> SequenceValidation:
-    """Validate a pasted sequence. Never raises; reports."""
+def validate_sequence(
+    raw: str, *, model_resident: bool = False
+) -> SequenceValidation:
+    """Validate a pasted sequence. Never raises; reports.
+
+    `model_resident` says whether ESM-2 is already on the GPU. It changes only
+    the estimate, and it changes it honestly in both directions.
+    """
     header = _extract_header(raw)
     seq = canonical_sequence(raw)
     n = len(seq)
 
+    load = 0.0 if model_resident else MODEL_LOAD_SECONDS
     v = SequenceValidation(
         ok=False,
         sequence=seq,
         length=n,
         header=header,
-        estimated_scan_seconds=n * SECONDS_PER_POSITION,
+        estimated_scan_seconds=n * SECONDS_PER_POSITION + load,
     )
+    v.model_resident = model_resident
 
     if n == 0:
         v.errors.append("The sequence is empty after removing FASTA headers and whitespace.")
@@ -170,10 +190,19 @@ def validate_sequence(raw: str) -> SequenceValidation:
             f"Estimated scan time about {v.estimated_scan_seconds:.0f} s."
         )
 
-    v.warnings.append(
-        f"{n} positions, {n * 19:,} single mutants. Estimated scan time "
-        f"{v.estimated_scan_seconds:.0f} s on the GPU."
-    )
+    if model_resident:
+        v.warnings.append(
+            f"{n} positions, {n * 19:,} single mutants. Estimated scan time "
+            f"{v.estimated_scan_seconds:.0f} s on the GPU. The model is "
+            f"already resident, so this is compute only."
+        )
+    else:
+        v.warnings.append(
+            f"{n} positions, {n * 19:,} single mutants. Estimated scan time "
+            f"{v.estimated_scan_seconds:.0f} s on the GPU, of which about "
+            f"{MODEL_LOAD_SECONDS:.0f} s is getting ESM-2 onto the card for "
+            f"the first time. The next scan drops that."
+        )
     v.ok = True
     return v
 

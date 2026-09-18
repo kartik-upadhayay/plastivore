@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLASTIVORE</title>
+<link rel="stylesheet" href="app.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+
+<!-- The provenance strip. Fixed, so it is in every photograph anyone takes. -->
+<div class="strip">
+  <span class="brand">PLASTIVORE</span>
+  <span class="chip-l chip-a" id="chip-a" title="Layer A: pure functions of sequence, structure and model weights. Cacheable because the answer cannot change.">
+    <span class="lab">LAYER A &mdash; CACHED</span><span class="val" id="chip-a-val">&mdash;</span>
+  </span>
+  <span class="chip-l chip-b" id="chip-b" title="Layer B: everything downstream of an input a judge can change. Recomputed every request, never memoised.">
+    <span class="lab">LAYER B &mdash; LIVE</span><span class="val" id="chip-b-val">&mdash;</span>
+  </span>
+  <span class="spacer"></span>
+  <span class="env" id="env-device">&nbsp;</span>
+  <span class="env" id="env-offline">&nbsp;</span>
+</div>
+
+<aside class="sidebar">
+  <div class="mark">
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-label="Plastivore">
+      <circle cx="13" cy="13" r="12" fill="none" stroke="#0d5c4a" stroke-width="1.4"/>
+      <path d="M13 3.6 A9.4 9.4 0 0 1 13 22.4" fill="none" stroke="#0d5c4a" stroke-width="1.4"/>
+      <circle cx="13" cy="8.2" r="2.1" fill="#0d5c4a"/>
+      <circle cx="13" cy="13" r="2.1" fill="#8a5a12"/>
+      <circle cx="13" cy="17.8" r="2.1" fill="#0d5c4a"/>
+    </svg>
+    <span class="name">PLASTIVORE</span>
+    <span class="tag">AI enzyme design for the textile waste that cannot be recycled</span>
+  </div>
+
+  <nav id="nav">
+    <a href="#design"     data-route="design"><span class="n">01</span>New design</a>
+    <a href="#results"    data-route="results"><span class="n">03</span>Results</a>
+    <a href="#validation" data-route="validation"><span class="n">06</span>Validation<span class="flag" id="nav-gate-flag"></span></a>
+    <a href="#impact"     data-route="impact"><span class="n">09</span>Impact</a>
+    <a href="#library"    data-route="library"><span class="n">10</span>Library</a>
+  </nav>
+
+  <div class="foot">
+    <div><span class="faint">Scaffold</span><br><span id="foot-scaffold">&mdash;</span></div>
+    <div><span class="faint">Benchmark sha256</span><br><span class="mono" id="foot-bench">&mdash;</span></div>
+    <div><span class="faint">Stack</span><br>ESM-2 650M<br>ProteinMPNN v_48_020</div>
+    <div><span class="faint">Team Argus &middot; Kartik</span></div>
+  </div>
+</aside>
+
+<main>
+
+  <!-- ============================================================ 01-02 -->
+  <section class="view" id="view-design">
+    <h1>Design a variant for a feedstock</h1>
+    <p class="lede">The input is a waste stream, not a protein. Set what is
+      actually coming down the line and the ranking changes.</p>
+
+    <div class="cols c-5-7">
+      <div class="panel" id="panel-feedstock">
+        <h2><span class="num">01</span>Feedstock spec</h2>
+        <div id="feedstock-body"></div>
+      </div>
+
+      <div class="panel" id="panel-pipeline">
+        <h2><span class="num">02</span>Design pipeline<span class="after" id="pipeline-after"></span></h2>
+        <div id="pipeline-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 03-05 -->
+  <section class="view" id="view-results">
+    <h1>Shortlist</h1>
+    <div id="results-gate-banner"></div>
+
+    <div class="panel" id="panel-shortlist">
+      <h2><span class="num">03</span>Ranked variants<span class="after" id="shortlist-after"></span></h2>
+      <div id="shortlist-body"></div>
+    </div>
+
+    <div class="cols c-7-5">
+      <div class="panel" id="panel-pareto">
+        <h2><span class="num">04</span>Trade-off front<span class="after" id="pareto-after"></span></h2>
+        <div id="pareto-body"></div>
+      </div>
+
+      <div class="panel" id="panel-structure">
+        <h2><span class="num">05</span>Structure<span class="after" id="structure-after"></span></h2>
+        <div id="structure-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 06-08 -->
+  <section class="view" id="view-validation">
+    <h1>How do you know this works?</h1>
+    <p class="lede">Before any novel prediction is shown, the scoring has to
+      beat a position-matched random baseline on mutations other people
+      published and measured. It is the API that enforces this, not the
+      interface.</p>
+
+    <div class="panel" id="panel-gate">
+      <h2><span class="num">06</span>The validation gate<span class="after" id="gate-after"></span></h2>
+      <div id="gate-body"></div>
+    </div>
+
+    <div class="panel" id="panel-freeze">
+      <h2><span class="num">07</span>Freeze proof</h2>
+      <div id="freeze-body"></div>
+    </div>
+
+    <div class="panel" id="panel-provenance">
+      <h2><span class="num">08</span>Layer A cache<span class="after" id="provenance-after"></span></h2>
+      <div id="provenance-body"></div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 09 -->
+  <section class="view" id="view-impact">
+    <h1>Projected carbon impact</h1>
+    <div class="panel" id="panel-carbon">
+      <h2><span class="num">09</span>Scenario model<span class="after" id="carbon-after"></span></h2>
+      <div id="carbon-body"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 10-11 -->
+  <section class="view" id="view-library">
+    <h1>Library</h1>
+    <div class="panel" id="panel-scaffolds">
+      <h2><span class="num">10</span>Scaffolds<span class="after" id="scaffolds-after"></span></h2>
+      <div id="scaffolds-body"></div>
+    </div>
+
+    <div class="panel" id="panel-sequence">
+      <h2><span class="num">11</span>Scan an unseen sequence</h2>
+      <div id="sequence-body"></div>
+    </div>
+  </section>
+
+  <div id="boot-error" style="display:none" class="bad"></div>
+</main>
+
+<noscript>
+  <div style="margin-left:228px;padding:60px 32px">
+    <h1>PLASTIVORE</h1>
+    <p>This interface needs JavaScript. The API underneath does not &mdash;
+      <code>GET /api/health</code>, <code>GET /api/gate</code> and
+      <code>POST /api/design</code> all serve JSON directly.</p>
+  </div>
+</noscript>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

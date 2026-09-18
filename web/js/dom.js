@@ -1,0 +1,94 @@
+// A 60-line element builder. Not a framework.
+//
+// Everything the server sends goes in through textContent, never innerHTML, so
+// a sequence, a caveat or a scaffold note cannot become markup.
+
+export function h(tag, attrs, ...kids) {
+  const node = document.createElement(tag);
+  if (attrs && (typeof attrs !== 'object' || attrs instanceof Node || Array.isArray(attrs))) {
+    kids.unshift(attrs);
+    attrs = null;
+  }
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = String(v);
+    else if (k === 'html') node.innerHTML = v;             // literal markup only
+    else if (k.startsWith('on') && typeof v === 'function') {
+      node.addEventListener(k.slice(2), v);
+    } else if (k === 'style' && typeof v === 'object') Object.assign(node.style, v);
+    else if (k === 'data') for (const [dk, dv] of Object.entries(v)) node.dataset[dk] = dv;
+    else node.setAttribute(k, v === true ? '' : String(v));
+  }
+  add(node, kids);
+  return node;
+}
+
+function add(node, kids) {
+  for (const kid of kids) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    if (Array.isArray(kid)) add(node, kid);
+    else if (kid instanceof Node) node.appendChild(kid);
+    else node.appendChild(document.createTextNode(String(kid)));
+  }
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+export function s(tag, attrs, ...kids) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'text') { node.textContent = String(v); continue; }
+    if (k.startsWith('on') && typeof v === 'function') {
+      node.addEventListener(k.slice(2), v);
+      continue;
+    }
+    node.setAttribute(k, String(v));
+  }
+  add(node, kids);
+  return node;
+}
+
+export const el = (id) => document.getElementById(id);
+
+export function fill(id, ...kids) {
+  const node = typeof id === 'string' ? el(id) : id;
+  if (!node) return null;
+  node.replaceChildren();
+  add(node, kids);
+  return node;
+}
+
+/** A definition list from pairs; skips pairs whose value is null. */
+export function kv(pairs, cls = 'kv') {
+  const dl = h('dl', { class: cls });
+  for (const [k, v] of pairs) {
+    if (v === null || v === undefined) continue;
+    dl.appendChild(h('dt', {}, k));
+    dl.appendChild(h('dd', {}, v));
+  }
+  return dl;
+}
+
+/** A copy button that reports what it did rather than silently succeeding. */
+export function copyButton(getText, label = 'copy') {
+  const flag = h('span', { class: 'copied' });
+  const btn = h('button', {
+    class: 'small ghost copy',
+    onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(getText());
+        flag.textContent = 'copied';
+      } catch {
+        // Clipboard is blocked on insecure origins in some browsers; select
+        // the text instead of pretending the copy worked.
+        flag.textContent = 'select it manually';
+      }
+      setTimeout(() => { flag.textContent = ''; }, 2200);
+    },
+  }, label);
+  return [btn, flag];
+}
+
+export default { h, s, el, fill, kv, copyButton };

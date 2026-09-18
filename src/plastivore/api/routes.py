@@ -11,6 +11,7 @@ here rather than left to a template:
 from __future__ import annotations
 
 import json
+import math
 import re
 import time
 from dataclasses import dataclass, field
@@ -38,6 +39,29 @@ class Response:
     sse_job: Job | None = None  # set to stream instead of sending a body
 
 
+def finite(data: Any) -> Any:
+    """Replace every non-finite float with null, recursively.
+
+    PYTHON'S JSON PARSER IS MORE PERMISSIVE THAN THE BROWSER'S.
+    `json.dumps` emits the bare tokens `Infinity`, `-Infinity` and `NaN`, and
+    `json.loads` reads them straight back - so a Python-to-Python test suite
+    cannot see the problem. `JSON.parse` rejects all three outright, which
+    means an infinite crowding distance in one variant does not degrade the
+    page, it throws before a single row renders.
+
+    This was real: `/api/design` carried `"crowding_distance": Infinity` for
+    the two boundary points of every Pareto front, and 169 passing tests never
+    noticed. Sanitising here means no handler can reintroduce it.
+    """
+    if isinstance(data, float):
+        return data if math.isfinite(data) else None
+    if isinstance(data, dict):
+        return {k: finite(v) for k, v in data.items()}
+    if isinstance(data, (list, tuple)):
+        return [finite(v) for v in data]
+    return data
+
+
 def json_response(
     data: Any,
     status: int = 200,
@@ -50,9 +74,14 @@ def json_response(
         headers["X-Plastivore-Layer"] = layer
     if compute_ms is not None:
         headers["X-Plastivore-Compute-Ms"] = f"{compute_ms:.1f}"
+    # allow_nan=False is the tripwire, not the mechanism: finite() has already
+    # removed everything it would fire on, so if it ever raises, something
+    # reached here by a path this function does not understand.
     return Response(
         status=status,
-        body=json.dumps(data, indent=2, default=str).encode("utf-8"),
+        body=json.dumps(
+            finite(data), indent=2, default=str, allow_nan=False
+        ).encode("utf-8"),
         headers=headers,
     )
 
@@ -64,6 +93,14 @@ def error_response(status: int, message: str, **extra: Any) -> Response:
 # --------------------------------------------------------------------------
 # Feedstock parsing
 # --------------------------------------------------------------------------
+
+
+def _lca_sensitivity(spec: FeedstockSpec) -> list[dict[str, Any]]:
+    from plastivore.lca.model import LcaModel
+
+    # `recoverable_fraction` cancels out of every ratio, so any value gives the
+    # same decomposition. Passing the neutral 1.0 makes that explicit.
+    return LcaModel.load().spread_decomposition(spec, recoverable_fraction=1.0)
 
 
 def parse_spec(d: dict[str, Any]) -> FeedstockSpec:
@@ -390,9 +427,17 @@ class Router:
                         },
                     ],
                     "pareto_rank": r["pareto_rank"],
-                    "crowding_distance": r["crowding"],
+                    # Infinite crowding means an extreme point of its front and
+                    # is always kept. finite() would render it as a bare null,
+                    # which loses that meaning, so it is named instead.
+                    "crowding_distance": (
+                        r["crowding"] if math.isfinite(r["crowding"]) else None
+                    ),
+                    "boundary_point": not math.isfinite(r["crowding"]),
                     "min_triad_distance_A": c.min_triad_distance_A,
                     "burial": c.burial,
+                    "active_site_zone": r["active_site_zone"],
+                    "is_knee": r["is_knee"],
                     "co2e_per_tonne": r["co2e_per_tonne"].as_dict(),
                     "co2e_annual": r["co2e_annual"].as_dict(),
                     "warnings": list(c.warnings),
@@ -407,14 +452,44 @@ class Router:
         if not caveats:
             return error_response(500, "server produced no caveats; refusing to respond")
 
+        # A SAMPLE OF THE WHOLE SEARCH, so the front can be drawn against the
+        # cloud it was selected from. 5,979 grey points behind a 20-point front
+        # is visually persuasive that a real search happened; a clean front
+        # alone looks like a drawing. Sampled by a fixed stride over the
+        # generation order, which is position order and therefore carries no
+        # bias toward high scores.
+        obj = out["objectives"]
+        ranks = out["pareto"].ranks
+        n = len(obj)
+        stride = max(1, n // 1500)
+        # EVERY front-1 point is included regardless of the stride. The front
+        # is the thing being claimed, so it is never a sample; only the cloud
+        # behind it is.
+        keep = set(range(0, n, stride))
+        keep.update(int(i) for i in out["pareto"].front1_indices)
+        scatter = [
+            [round(float(obj[i][0]), 4), round(float(obj[i][1]), 5), int(ranks[i])]
+            for i in sorted(keep)
+        ]
+
         return json_response(
             {
                 "variants": variants,
                 "dropped_for_coverage": out["pareto"].dropped_for_coverage,
                 "dropped_reasons": out["pareto"].dropped_reasons,
                 "n_candidates": out["n_candidates"],
+                "n_proposed": out["n_proposed"],
                 "n_singles": out["n_singles"],
                 "n_combinations": out["n_combinations"],
+                # The veto count is SHOWN, not applied silently. A filter
+                # nobody can see is indistinguishable from one that is absent.
+                "vetoes": {
+                    "total_proposed": out["vetoes"].total,
+                    "vetoed": out["vetoes"].vetoed,
+                    "first_shell": out["vetoes"].first_shell,
+                    "reasons": out["vetoes"].reasons,
+                    "summary": out["vetoes"].summary(),
+                },
                 "coverage": {
                     "esm_positions": out["esm_positions"],
                     "mpnn_positions": out["mpnn_positions"],
@@ -425,8 +500,21 @@ class Router:
                     "front1_size": int(out["pareto"].front1_indices.size),
                 },
                 "layer_b_ms": out["layer_b_ms"],
+                "stage_ms": out["stage_ms"],
                 "caveats": caveats,
                 "feedstock": spec.as_dict(),
+                # Exact, not sampled. The scenario is a product of independent
+                # factors, so the interval's width factorises into one ratio
+                # per parameter - no central case has to be invented, and this
+                # model has no midpoint by construction.
+                "lca_sensitivity": _lca_sensitivity(spec),
+                "scatter": {
+                    "columns": ["esm", "fit", "pareto_rank"],
+                    "sampled": len(scatter),
+                    "of": n,
+                    "stride": stride,
+                    "points": scatter,
+                },
             },
             layer="B-only",
             compute_ms=ms,
@@ -437,7 +525,9 @@ class Router:
     def sequence_ingest(self, body: bytes = b"", **_: Any) -> Response:
         d = json.loads(body or b"{}")
         raw = d.get("sequence", "")
-        v = validate_sequence(raw)
+        v = validate_sequence(
+            raw, model_resident=self.state.esm_model_resident
+        )
         if not v.ok:
             return json_response(
                 {"accepted": False, **v.as_dict()}, status=400
@@ -468,11 +558,15 @@ class Router:
         job = self.state.jobs.create("sequence_scan")
         seq = v.sequence
 
-        def work(j: Job) -> dict[str, Any]:
-            from plastivore.models.esm import ESM2Scanner
+        state = self.state
 
-            scanner = ESM2Scanner()
-            j.emit("stage", stage="loading model")
+        def work(j: Job) -> dict[str, Any]:
+            # ONE scanner, held by AppState. Constructing a fresh one here paid
+            # the 3.4-7.9 s model load on every scan, while the estimate shown
+            # to the user counted compute only.
+            resident = state.esm_model_resident
+            scanner = state.live_scanner()
+            j.emit("stage", stage="scanning" if resident else "loading model")
 
             def progress(done: int, total: int, msg: str) -> None:
                 j.set_progress(done, total, msg)

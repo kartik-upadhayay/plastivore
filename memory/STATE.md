@@ -3,14 +3,14 @@
 **Rewritten every session. This is the handover.** If you are a new session,
 read `../CLAUDE.md`, then this file, then start at "Next action".
 
-Last updated: **2026-09-18** — **Phases 0-5 complete. 169 tests pass.
-The app runs end to end over HTTP.**
+Last updated: **2026-09-18** — **Phases 0-6 complete. 223 tests pass.
+The interface is built and verified in a real browser.**
 
 > ### GPU status
 >
-> Needed at run time for the live sequence-paste flow and the recompute
-> button. **Not needed to build the frontend** — Layer A is cached and the
-> server warms in 3.26 s.
+> Used at run time by the live sequence scan and the recompute button. Both
+> were exercised end to end this session on the RTX 5050. **Not needed to build
+> Phase 7** — export is pure formatting of results already in hand.
 
 ---
 
@@ -23,9 +23,10 @@ The app runs end to end over HTTP.**
 | 2 — Models | **done**, `8cf482c` |
 | 3 — Spine green | **done**, `9e1f4ee` |
 | 4 — The gate | **done**, `f6e1ffb` |
-| 5 — **Server** | **done**, `14718a3`, 169 tests |
-| 6 — Frontend | **next** |
-| 7-8 | not started |
+| 5 — Server | **done**, `14718a3` |
+| 6 — **Frontend** | **done**, 223 tests |
+| 7 — Artefact (export) | **next** |
+| 8 — Hardening | not started |
 
 ---
 
@@ -35,144 +36,168 @@ The app runs end to end over HTTP.**
 .\run.ps1
 ```
 
-Warms (3.26 s warm cache), runs the gate, then listens on
-`http://127.0.0.1:8765/`. Verified by hand against a live server:
+Warms, runs the gate, then listens on `http://127.0.0.1:8765/`. The page opens
+on **Validation**, not on the design panel: the first thing anyone sees is the
+test the scoring had to pass.
+
+Verified in headless Chrome over CDP — **zero exceptions, zero console errors,
+zero failed requests** — across all five views, and again with a FAIL gate.
 
 | | |
 |---|---|
-| `POST /api/design` without a token | **409** |
-| with a forged token | **409** |
-| `POST /api/gate/run` | PASS, token minted |
-| `POST /api/design` with that token | 200 |
-| `X-Plastivore-Layer` | `B-only` |
-| `X-Plastivore-Compute-Ms` | `209.7` |
-| caveats | 11, **first one is the stability failure** |
-| dropped for coverage | 532 |
+| header strip | `LAYER A — CACHED 3 entries` (amber), `LAYER B — LIVE 278.8 ms` (accent) |
+| shortlist | 50 rows, 5,979 ranked of 6,036 proposed |
+| caveats | 13, **the stability failure is first and red** |
+| Pareto | 2,053 points plotted, front 1 complete, dominated shown by default |
+| veto row | `57 candidates vetoed: catalytic residue (57)` |
+| carbon | `374 – 2,795 kg CO₂e/t`, `37,400 – 279,500 t CO₂e/yr` |
+| fonts | all three self-hosted faces load |
+| overflow | none, at 1500 px |
 
-**The token lives on the server.** A token the browser could mint would not be
-a lock.
+**On a FAIL verdict** (verified against a stub that rewrites only the gate
+payload): panel red, sidebar flag red, `Run design` disabled, results panel
+shows the lock, and forcing the button does nothing because the server returns
+409 anyway.
 
 ---
 
-## Two results the UI must carry
+## Two results the UI carries
 
 ### 1. The gate PASSES
 
-`T = 81.75`, `p = 0.0001`, CI `71.03 – 91.27`, 14 eligible. Freeze proof
-holds. Full artefact in `docs/science/results/`.
+`T = 81.75`, `p = 0.0001`, CI `71.03 – 91.27`, 14 eligible. Freeze proof holds,
+with the `git` commands printed for a judge to run on the laptop.
 
 ### 2. The stability proxy's claim does NOT hold
 
 Sign agreement on **thermostability — the axis it claims — is 7/14 = 50.0%,
-exactly chance.** On hydrolytic activity (an axis it does not claim) it is
-8/10. The pooled 62.5% must never be quoted alone.
+exactly chance.** On hydrolytic activity it is 8/10. The pooled 62.5% must
+never be quoted alone.
 
-The API already puts this **first** in `caveats`, and `serve.py` prints it at
-startup. **The UI must not bury it.**
+It is the **first** caveat on every design response, rendered red at the top of
+the caveat list, and printed by `serve.py` at startup.
 
 **The line to use: "the ranking works; the stability estimate does not, yet."**
 
 ---
 
-## What works
+## Five things running it found
 
-**169 tests pass**, none skipped, none xfail:
+Each would have shown up in front of judges. None was visible by reading.
+
+1. **`/api/design` returned JSON the browser cannot parse.** `json.dumps`
+   writes `Infinity` for the Pareto boundary points; `JSON.parse` rejects it.
+   169 Python tests were blind to it. See D-026.
+2. **The active-site veto was never called.** No triad mutant reached the top,
+   but only because ESM-2 scores them badly — luck, not enforcement. See D-027.
+3. **`port or SERVER.port` turned `0` into `8765`**, and Windows let a second
+   server bind an occupied port while the first kept serving. See D-029.
+4. **The scan estimate excluded the model load** — it promised 3 s and took
+   8.5 s. See D-030.
+5. **"This looks like protein, not protein."** `detected` defaults to
+   `"protein"`, so the non-protein heading fired for every rejection.
+
+---
+
+## What works
 
 ```powershell
 $env:HF_HUB_OFFLINE=1
 .venv\Scripts\python.exe -m pytest tests -q
 ```
 
-| Module | Notes |
-|---|---|
-| `api/validate.py` | Non-canonical residue **with position and character**; DNA/RNA identified, not merely rejected; FASTA accepted; estimated scan time |
-| `api/jobs.py` | Ring buffer for `Last-Event-ID` replay; **one** GPU semaphore; a queued job says it is queued |
-| `api/sse.py` | `write(); flush()`. No framework |
-| `api/routes.py` | 17 routes. The 409 fires **before** any work |
-| `api/state.py` | Server-side token; `warm()` before listening |
-| `serve.py` / `run.ps1` | One command. Sets `HF_HUB_OFFLINE`, refuses to guess if `.venv` is missing |
+| Module | Tests | Notes |
+|---|---|---|
+| `test_api.py` | 25 | the 409; **strict JSON**; ephemeral ports; the scan estimate |
+| `test_cache_boundary.py` | 28 | pollution detection |
+| `test_gate_lock.py` | 24 | token logic, fingerprints |
+| `test_numbering.py` | 22 | 8GU5 as the negative fixture |
+| `test_spine.py` | 21 | generation is exhaustive, then the veto narrows it |
+| `test_active_site.py` | 17 | **new** — the veto, and that the pipeline honours it |
+| `test_lca_identity.py` | 17 | includes the exact spread decomposition |
+| `test_frontend_contract.py` | 26 | **new** — see below |
+| `test_intrinsic.py` / `test_mpnn_parity.py` / `test_enrichment.py` / `test_scaffolds.py` | 43 | |
+
+**`test_frontend_contract.py` is the grep the frontend doc asked for.** There is
+no bundler (D-010), so nothing else catches a mistyped import path or a font
+that was never vendored — a broken relative path is a blank page at the venue.
+It asserts: `fmt.js` is the only number formatter (raw `toFixed` needs a
+`raw-number:` justification); no `kcal/mol`, `ddG`, `ΔΔG` or `Rosetta`; none of
+the mockups' invented numbers; no emoji; no remote URLs; every import and asset
+resolves; the design tokens match `concept-note.html` exactly; no shadows or
+gradients.
 
 ---
 
-## A bug worth remembering
+## The frontend, as built
 
-**sqlite3 refuses a connection from a thread other than the one that created
-it**, and `ThreadingHTTPServer` gives every request its own thread. The cache
-was built during warm-up in the main thread, so the *first* `/api/health`
-raised `ProgrammingError`. It would have appeared the instant a judge loaded
-the page.
+```
+web/
+  index.html  app.css
+  js/ main.js store.js api.js fmt.js dom.js
+      panels/ gate feedstock results pareto structure carbon provenance
+              scaffolds sequence
+```
 
-Fixed: `check_same_thread=False` plus two locked helpers, `_query` and
-`_write`. **Nothing touches the connection directly.** If you add a query, use
-the helpers.
+Vanilla ES modules, zero build step. Sidebar: **New design · Results ·
+Validation · Impact · Library**, numbered `01`–`11` across the panels.
+
+Rules held, and tested:
+
+- **`fmt.js` is the only formatter.** `fmt.interval()` always returns
+  `low – high` with one precision for both ends, and `fmt.midpoint(...)` throws
+  an explanation via a Proxy — the JS mirror of `Interval.__getattr__`
+- **The results renderer refuses to draw if `caveats` is empty**, and says why
+- The header strip is in the static markup, so it cannot depend on a panel
+  having rendered
+- `showDominated` defaults to **on**: a clean front on an empty axis looks like
+  a drawing; the same front against 2,000 grey candidates looks like a search
 
 ---
 
 ## What is stubbed or absent
 
-- `web/` — only `vendor/` (3Dmol, fonts, licences). **No `index.html`, CSS or
-  JS.** The server serves a placeholder page listing the live endpoints
-- `export/` and `POST /api/export` — Phase 7
+- `export/` and `POST /api/export` — **Phase 7**
 - `scripts/preflight.py` — Phase 8
+- Scaffold library is still **1** entry; Phase 8 takes it to 6-8
 - `oxyanion_hole` is **deliberately empty**. Do not fill it from memory
+- The SSE progress bar for a live scan is real but barely visible — the scan is
+  1.2-2.4 s once the model is resident. The spinner and stage text carry it
 
 ---
 
 ## Next action
 
-**Phase 6 — FRONTEND.** Sonnet 5 at medium. Vanilla ES modules, **zero build
-step** (D-010).
+**Phase 7 — ARTEFACT.** The export: CSV + FASTA + `run_manifest.json`, with the
+order-sheet preview rendering **the CSV's first three rows inline**, so the
+artefact is visibly real rather than a promised download.
 
-Order — the cut list read backwards, so whatever is built last is whatever can
-be dropped:
+Non-negotiables carried forward:
 
-1. `index.html`, design tokens, `store.js`, `api.js`, **the Layer A/B header
-   strip**
-2. **The gate panel FIRST** — it is the centrepiece, so it must not be the
-   thing that runs out of time
-3. Feedstock + results, end to end
-4. Pareto SVG (inline, no chart library)
-5. Provenance + recompute
-6. Carbon
-7. Sequence paste with SSE
-8. **SVG sequence track, THEN** 3Dmol
-
-Non-negotiables:
-
-- **`fmt.js` is the only number formatter.** `fmt.interval()` always returns
-  `low – high`. There is no midpoint anywhere
-- **The results renderer REFUSES to render if `caveats` is empty**
-- The header strip shows `LAYER A — CACHED (n)` in amber and
-  `LAYER B — LIVE · n ms` in accent, **at all times**
-- On gate FAIL the panel goes red and **the design panel locks**
-- Never the strings `kcal/mol`, `ddG`, `ΔΔG` or `Rosetta`. The stability axis
-  is `stability proxy (a.u.)`; the stack is `ESM-2 650M + ProteinMPNN v_48_020`
-- Real measured numbers, never round ones. `84.6%`, `0.573 s`, `1.36 GiB`,
-  `T = 81.75`, `p = 0.0001`
-- Three faces: **Source Serif 4** headings, **IBM Plex Sans** UI, **IBM Plex
-  Mono** sequences and hashes. Self-hosted, already in `web/vendor/fonts/`
-- Tabular numerals in every data table
-- No shadows, no gradients, no emoji, no stock photography
-
-Design tokens are in `docs/architecture/05-frontend.md` and must be reused
-exactly from `concept-note.html`.
+- Every number in the export goes through the same interval rule. No midpoints
+- The manifest records scorer versions, the benchmark sha256, the gate verdict
+  and the feedstock spec — enough that a row can be traced back to a run
+- **Write the export file as UTF-8 without a BOM.** `docs/science/results/
+  gate-run-2026-09-18.json` has one (a PowerShell artefact); `Response.json()`
+  strips it but a CSV parser will not
+- No wet-lab claims anywhere in the artefact. It is a prioritised hypothesis
+  list
 
 ---
 
 ## Live risks
 
-- **The stability proxy is unvalidated.** The most likely thing a sharp judge
-  probes now that enrichment passes. It must stay visible in the UI
+- **The stability proxy is unvalidated.** Still the sharpest question available
+  now that enrichment passes. It stays first in the caveats
 - **The ablation says ESM-only 81.75 vs MPNN-only 80.56** — neither objective
-  carries the other. The Pareto front is justified on **trade-off** grounds,
-  not accuracy grounds. Do not overclaim in UI copy
-- **The benchmark mixes assay axes** — disclosed in three places already
+  carries the other. The front is justified on **trade-off** grounds, not
+  accuracy grounds. The gate panel says this in as many words
 - **n = 14.** Real, pre-registered, small
-- **ESM-2 cold start 21.5 s.** `serve.py` warms before listening; keep it that
-  way
 - **Remembered numbers keep turning out wrong.** Phase 0 caught two, Phase 2
-  three, Phase 3 two. **Measure, write it down, pin it with a test**
-- **The IDE auto-stages untracked files.** Commit with an explicit pathspec
-  and inspect `git diff --cached --raw` in a **separate** call first
-- **Demo-day hardware** — projector, adapter, mains power. `powercfg` reports
-  **Balanced**; the GPU performed to spec anyway
+  three, Phase 3 two, Phase 6 five. **Measure, write it down, pin it with a
+  test**
+- **The IDE auto-stages untracked files.** Commit with an explicit pathspec and
+  inspect `git diff --cached --raw` in a **separate** call first
+- **Long heredocs fail in this shell.** Three attempts were mangled this
+  session (backslashes eaten, unmatched-quote errors). Use the Write tool for
+  any file with escapes or regexes

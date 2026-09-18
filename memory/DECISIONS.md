@@ -688,3 +688,103 @@ survived being written into four documents and was falsified the first time
 code ran. It is the same failure mode as the LCC-ICCG transposition and the
 D206N knockout in Phase 0, and it is why the measured numbers in this
 repository are reproduced by tests rather than quoted.
+
+
+---
+
+## D-026 — 2026-09-18 — `/api/design` emitted JSON the browser could not parse
+
+`json.dumps` writes the bare tokens `Infinity`, `-Infinity` and `NaN`, and
+`json.loads` reads them straight back. **`JSON.parse` rejects all three.**
+
+`/api/design` carried `"crowding_distance": Infinity` for the two boundary
+points of every Pareto front. Python-to-Python tests could not see it — 169 of
+them passed — and a real JS engine refused the payload outright, which means
+the page would have thrown before rendering a single row. The gate would pass,
+a judge would click **Run design**, and nothing would appear.
+
+**Decision.** `routes.finite()` replaces every non-finite float with `null`,
+recursively, before serialisation, and `json.dumps(..., allow_nan=False)` is
+left armed behind it as a tripwire. Infinite crowding means an extreme point of
+its front, so `design()` names that explicitly with `boundary_point: true`
+rather than losing the meaning to a bare null.
+
+`test_api.py` now parses the raw bytes of every endpoint with `parse_constant`
+armed, which is the only way a Python test can see this class of defect.
+
+---
+
+## D-027 — 2026-09-18 — The active-site veto was written, documented, and never called
+
+`score/active_site.py` was complete, with a docstring explaining that catalytic
+triad mutations are HARD-VETOED because "a veto cannot be outvoted" — and
+`run_design` never imported it. No test covered the module either.
+
+Nothing mutating S160, D206 or H237 reached the top of the shortlist, **but
+only because ESM-2 scores such a substitution very badly.** The protection was
+luck. Luck is precisely what a hard veto exists to replace.
+
+**Decision.** `run_design` classifies every candidate, drops the vetoed ones
+before ranking, and returns a `VetoReport`. 57 candidates are removed — 3 triad
+positions x 19 substitutions, asserted arithmetically so the veto cannot
+silently stop being applied. The count reaches `caveats` and the results panel,
+because a filter nobody can see is indistinguishable from one that is absent.
+
+**`FIRST_SHELL_PENALTY` is deliberately NOT applied.** `score/feedstock.py`
+already carries a continuous active-site proximity term (fouling weighs more
+heavily on a substrate-facing mutation), so multiplying by the discrete factor
+as well would penalise the same effect twice. 342 first-shell candidates are
+flagged and kept: the first shell is where real activity gains come from.
+
+---
+
+## D-028 — 2026-09-18 — The carbon tornado is an exact decomposition, not a sampled one
+
+A conventional tornado varies one parameter around a central case. **This model
+has no central case** — `Interval` refuses to produce one, by construction.
+
+The scenario is a product of independent factors, so `high / low` factorises
+into one ratio per parameter and those ratios multiply back to the total
+exactly. `LcaModel.spread_decomposition` returns that, and the test asserts the
+product equals the interval width to 1e-9.
+
+It also yields the honest headline: **94.2% of the interval's width is
+inherited from published ranges**, not introduced by our two assumptions. The
+`recoverable_fraction` cancels out of every ratio — it is the load-bearing
+assumption of the model but contributes nothing to the width, and the panel
+says so rather than leaving it off the chart unexplained.
+
+---
+
+## D-029 — 2026-09-18 — `port or SERVER.port` turned an ephemeral port into the default
+
+`0 or 8765` is `8765`. `make_server(state, port=0)` therefore bound the default
+port, and on Windows `allow_reuse_address` let it bind a port another process
+already held — with the OS still delivering connections to the FIRST listener.
+
+The symptom: with a demo server running, the test suite's own server bound the
+same port and its assertions were answered by the other process. A job created
+in the test was "not found" by a server that was holding it.
+
+**Decision.** `port if port is None else port`, and `allow_reuse_address = False`
+on the server class. Starting `run.ps1` twice at the venue now fails loudly with
+an address-in-use error instead of printing "Listening on ..." and serving
+nothing.
+
+---
+
+## D-030 — 2026-09-18 — One ESM-2 scanner per process, and an estimate that includes the load
+
+`ESM2Scanner` is documented as "reusable across requests"; the sequence handler
+constructed a fresh one on every request and paid **3.44 - 7.89 s** of model
+load each time. Meanwhile `SECONDS_PER_POSITION` measured compute only, so the
+panel told a judge **"about 3 s"** for a 129-residue scan that took **8.5 s**.
+
+The demo script says to state the number out loud before it finishes. That only
+helps if the number is right.
+
+**Decision.** `AppState.live_scanner()` holds one scanner for the process, and
+`validate_sequence(raw, model_resident=...)` adds `MODEL_LOAD_SECONDS = 8.0` to
+the estimate only while the model is not on the card. Measured through the UI
+afterwards: first scan estimate 11.3 s / actual **11.4 s**; second scan estimate
+3.0 s / actual **1.5 s**.

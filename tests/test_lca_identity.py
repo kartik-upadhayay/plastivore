@@ -141,3 +141,73 @@ def test_annual_scaling_does_not_resample(model):
     assert annual.low == pytest.approx(10_000.0)
     assert annual.high == pytest.approx(20_000.0)
     assert annual.p50 == pytest.approx(15_000.0)
+
+
+# --------------------------------------------------------------------------
+# The spread decomposition is EXACT, so it can be asserted rather than eyeballed
+# --------------------------------------------------------------------------
+
+
+def test_the_spread_decomposition_multiplies_back_to_the_interval():
+    """Every parameter ratio, multiplied together, IS the interval's width.
+
+    This is why the tornado needs no central case: the alternative - varying
+    one parameter around a reference - would require inventing a reference,
+    and Interval deliberately has no midpoint.
+    """
+    from plastivore.lca.model import LcaModel
+    from plastivore.types import FeedstockSpec, Pretreatment
+
+    m = LcaModel.load()
+    for spec in (
+        FeedstockSpec(),
+        FeedstockSpec(process_temp_c=72.0, pretreatment=Pretreatment.AMORPHISED),
+        FeedstockSpec(process_temp_c=85.0, pretreatment=Pretreatment.MILLED),
+    ):
+        iv = m.scenario_per_tonne(spec, recoverable_fraction=0.4)
+        rows = m.spread_decomposition(spec, recoverable_fraction=0.4)
+        product = 1.0
+        for r in rows:
+            product *= r["spread_ratio"]
+        assert product == pytest.approx(iv.high / iv.low, rel=1e-9)
+        assert sum(r["share_of_spread"] for r in rows) == pytest.approx(1.0, rel=1e-9)
+
+
+def test_the_decomposition_does_not_depend_on_the_recoverable_fraction():
+    """It cancels. Stating that is better than leaving it off the chart."""
+    from plastivore.lca.model import LcaModel
+    from plastivore.types import FeedstockSpec
+
+    m = LcaModel.load()
+    a = m.spread_decomposition(FeedstockSpec(), recoverable_fraction=0.05)
+    b = m.spread_decomposition(FeedstockSpec(), recoverable_fraction=0.95)
+    assert [r["spread_ratio"] for r in a] == [r["spread_ratio"] for r in b]
+
+
+def test_pretreatment_contributes_nothing_when_there_is_no_pretreatment():
+    from plastivore.lca.model import LcaModel
+    from plastivore.types import FeedstockSpec, Pretreatment
+
+    m = LcaModel.load()
+    none = {r["name"]: r for r in
+            m.spread_decomposition(FeedstockSpec(), recoverable_fraction=1.0)}
+    amor = {r["name"]: r for r in m.spread_decomposition(
+        FeedstockSpec(pretreatment=Pretreatment.AMORPHISED), recoverable_fraction=1.0)}
+    assert none["pretreatment_energy_penalty"]["inactive"] is True
+    assert none["pretreatment_energy_penalty"]["share_of_spread"] == 0.0
+    assert amor["pretreatment_energy_penalty"]["share_of_spread"] > 0.0
+
+
+def test_most_of_the_width_comes_from_the_literature_not_from_our_assumptions():
+    """A real, checkable property of the model, and the honest headline."""
+    from plastivore.lca.model import LcaModel
+    from plastivore.types import FeedstockSpec
+
+    rows = LcaModel.load().spread_decomposition(
+        FeedstockSpec(), recoverable_fraction=1.0
+    )
+    published = sum(r["share_of_spread"] for r in rows if not r["is_assumption"])
+    assert published > 0.9, (
+        f"only {published:.1%} of the interval width is inherited from published "
+        f"ranges; the claim in the carbon panel would no longer hold"
+    )

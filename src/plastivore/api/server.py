@@ -212,9 +212,31 @@ class Handler(BaseHTTPRequestHandler):
             return
 
 
+class Server(ThreadingHTTPServer):
+    """`allow_reuse_address` is DELIBERATELY off.
+
+    On Windows SO_REUSEADDR lets a second process bind a port that is already
+    bound, and the OS keeps delivering connections to the FIRST listener. The
+    second server then starts cleanly, prints "Listening on ...", and serves
+    nothing - which at the venue means starting `run.ps1` twice, talking to a
+    stale process, and having no way to tell.
+
+    This cost real time once already: with a server left running on the default
+    port, the test suite's own server bound the same port and its requests were
+    answered by the other process.
+    """
+
+    allow_reuse_address = False
+
+
 def make_server(state: AppState, *, host: str | None = None, port: int | None = None):
-    server = ThreadingHTTPServer(
-        (host or SERVER.host, port or SERVER.port), Handler
+    # `port or SERVER.port` turned an explicit request for an EPHEMERAL port
+    # (0) into the default port, because `0 or 8765` is 8765. Ephemeral ports
+    # are how the tests avoid colliding with a running demo.
+    server = Server(
+        (SERVER.host if host is None else host,
+         SERVER.port if port is None else port),
+        Handler,
     )
     server.daemon_threads = True
     server.router = Router(state)  # type: ignore[attr-defined]

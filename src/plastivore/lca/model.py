@@ -32,7 +32,9 @@ when it is correct.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -118,9 +120,11 @@ class LcaModel:
     def headline_annual(self, throughput_t_per_yr: float = 100_000.0) -> Interval:
         """t CO2e avoided per year, unconditioned. 37,400-279,500 at 100,000 t/yr.
 
-        The concept note publishes this rounded OUTWARD to 40,000-280,000,
-        which is the conservative direction: it never claims a tighter bound
-        than the arithmetic supports.
+        THE CONCEPT NOTE'S 40,000-280,000 IS NOT THE CONSERVATIVE ROUNDING.
+        The upper bound rounds outward, but the lower bound rounds UP by 7.0%,
+        which narrows the interval and claims a higher guaranteed floor than
+        the arithmetic supports. The app therefore shows the computed figures
+        and never the rounded pair.
         """
         per_t = self.headline_per_tonne()
         scale = throughput_t_per_yr / KG_PER_TONNE  # kg/t -> t/yr
@@ -211,6 +215,66 @@ class LcaModel:
             * pre_lo
         )
         return _interval(samples, low=low, high=high, unit="kg CO2e per tonne")
+
+    def spread_decomposition(
+        self, spec: FeedstockSpec, *, recoverable_fraction: float
+    ) -> list[dict[str, Any]]:
+        """Which parameter is responsible for how much of the interval width.
+
+        EXACT, not sampled, and it needs no reference point. The scenario is a
+        product of independent factors, so `high / low` factorises into one
+        ratio per parameter and those ratios multiply back to the total. That
+        matters because the alternative - varying one parameter around a
+        central case - would require inventing a central case, and this model
+        has no midpoint by construction.
+
+        `recoverable_fraction` cancels out of every ratio. It is the load-
+        bearing assumption of the model but it contributes nothing to the
+        WIDTH, and the panel says so rather than leaving it off the chart with
+        no explanation.
+        """
+        p = self.params
+
+        def ratio(hi: float, lo: float) -> float:
+            return hi / lo if lo > 0 else float("inf")
+
+        heat_lo_rate = float(self._heating_retained(
+            spec, p.process_heating_penalty_per_degree.low))
+        heat_hi_rate = float(self._heating_retained(
+            spec, p.process_heating_penalty_per_degree.high))
+        pre_lo_pen = float(self._pretreatment_retained(
+            spec, p.pretreatment_energy_penalty.low))
+        pre_hi_pen = float(self._pretreatment_retained(
+            spec, p.pretreatment_energy_penalty.high))
+
+        items = [
+            ("virgin_polyester_footprint",
+             ratio(p.virgin_polyester_footprint.high, p.virgin_polyester_footprint.low),
+             p.virgin_polyester_footprint.is_assumption),
+            ("ghg_reduction_enzymatic",
+             ratio(p.ghg_reduction_enzymatic.high, p.ghg_reduction_enzymatic.low),
+             p.ghg_reduction_enzymatic.is_assumption),
+            ("process_heating_penalty_per_degree",
+             ratio(heat_lo_rate, heat_hi_rate),
+             p.process_heating_penalty_per_degree.is_assumption),
+            ("pretreatment_energy_penalty",
+             ratio(pre_lo_pen, pre_hi_pen),
+             p.pretreatment_energy_penalty.is_assumption),
+        ]
+
+        total_log = sum(math.log(r) for _, r, _ in items if r > 0)
+        out = []
+        for name, r, is_assumption in items:
+            share = (math.log(r) / total_log) if total_log > 0 and r > 0 else 0.0
+            out.append({
+                "name": name,
+                "spread_ratio": r,
+                "share_of_spread": share,
+                "is_assumption": is_assumption,
+                "inactive": abs(r - 1.0) < 1e-12,
+            })
+        out.sort(key=lambda d: -d["share_of_spread"])
+        return out
 
     @staticmethod
     def scale_to_annual(per_tonne: Interval, throughput_t_per_yr: float) -> Interval:

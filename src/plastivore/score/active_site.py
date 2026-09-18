@@ -31,7 +31,13 @@ from plastivore.types import ActiveSiteZone
 #: CA-CA radius, in angstrom, inside which a residue counts as first shell.
 FIRST_SHELL_A = 6.0
 
-#: Multiplicative penalty applied to a first-shell mutation. Not a veto.
+#: Multiplicative penalty defined for a first-shell mutation. Not a veto.
+#:
+#: DELIBERATELY NOT APPLIED IN run_design. `score/feedstock.py` already carries
+#: a CONTINUOUS active-site proximity term - fouling weighs more heavily on a
+#: substrate-facing mutation - so multiplying by this discrete factor as well
+#: would penalise the same effect twice. It is kept because the first-shell
+#: classification it belongs to is real and is reported per variant.
 FIRST_SHELL_PENALTY = 0.6
 
 VETO_REASON = "catalytic residue"
@@ -151,7 +157,7 @@ class VetoReport:
     def summary(self) -> str:
         if not self.vetoed:
             return "0 candidates vetoed"
-        parts = ", ".join(f"{n} {r}" for r, n in sorted(self.reasons.items()))
+        parts = ", ".join(f"{r} ({n})" for r, n in sorted(self.reasons.items()))
         return f"{self.vetoed} candidates vetoed: {parts}"
 
 

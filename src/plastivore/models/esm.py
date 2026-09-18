@@ -112,7 +112,14 @@ class ESM2Scanner:
             )
 
     def load(self, choice: DeviceChoice | None = None) -> DeviceChoice:
-        """Load from the local cache. Measured at 2.6 s; cold start is a non-issue."""
+        """Load from the local cache, once per instance.
+
+        Measured on this machine: 7.89 s on a cold page cache, 3.44 s on a warm
+        one, 0.000 s when this instance already holds the model. The scanner is
+        documented as reusable across requests for exactly that reason - a
+        handler that constructs a fresh one per request pays the load every
+        time and then tells the user an estimate that excludes it.
+        """
         choice = choice or choose_device()
         if (
             self._model is not None

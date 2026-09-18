@@ -340,3 +340,167 @@ def test_static_path_traversal_is_refused(server):
     _srv, port, _state = server
     status, _b, _h = call(port, "GET", "/../CLAUDE.md")
     assert status in (403, 404)
+
+
+# --------------------------------------------------------------------------
+# Strict JSON — the browser's parser, not Python's
+# --------------------------------------------------------------------------
+
+
+def raw_call(port, method, path, body=None):
+    """Like `call`, but returns the bytes on the wire without parsing them."""
+    conn = http.client.HTTPConnection(HOST, port, timeout=300)
+    payload = json.dumps(body).encode() if body is not None else None
+    conn.request(
+        method, path, body=payload, headers={"Content-Type": "application/json"}
+    )
+    r = conn.getresponse()
+    raw = r.read()
+    conn.close()
+    return r.status, raw
+
+
+def _reject(token):
+    raise AssertionError(
+        f"response contains the bare token {token!r}. Python's json accepts it; "
+        f"JSON.parse rejects it outright, so the page throws before rendering."
+    )
+
+
+def strict_loads(raw: bytes):
+    """Parse the way a browser does: Infinity, -Infinity and NaN are errors."""
+    return json.loads(raw, parse_constant=_reject)
+
+
+def test_every_endpoint_emits_json_a_browser_can_parse(server):
+    """`json.dumps` writes `Infinity`; `JSON.parse` refuses to read it.
+
+    A Python-to-Python test suite is blind to this by construction, which is
+    why this test parses the bytes with `parse_constant` armed. `/api/design`
+    really did ship `"crowding_distance": Infinity` for the boundary points of
+    every Pareto front.
+    """
+    _srv, port, state = server
+    probes = [
+        ("GET", "/api/health", None),
+        ("GET", "/api/scaffolds", None),
+        ("GET", "/api/scaffolds/ispetase_wt", None),
+        ("GET", "/api/benchmark", None),
+        ("GET", "/api/gate", None),
+        ("GET", "/api/lca/params", None),
+        ("GET", "/api/provenance", None),
+        ("POST", "/api/design", {"top_k": 3}),  # the 409 body counts too
+    ]
+    if state.token is not None:
+        probes.append(
+            ("POST", "/api/design", {"top_k": 25, "gate_token": state.token.token})
+        )
+    for method, path, body in probes:
+        _status, raw = raw_call(port, method, path, body)
+        strict_loads(raw)  # raises with an explanation if it is not strict JSON
+
+
+def test_boundary_points_are_named_rather_than_infinite(server):
+    """The extreme points of a front are still identifiable after sanitising."""
+    _srv, port, state = server
+    if state.token is None:
+        pytest.skip("gate did not pass; design path is locked by design")
+    _s, raw = raw_call(
+        port, "POST", "/api/design", {"top_k": 25, "gate_token": state.token.token}
+    )
+    body = strict_loads(raw)
+    for v in body["variants"]:
+        assert v["crowding_distance"] is None or isinstance(
+            v["crowding_distance"], float
+        )
+        if v["crowding_distance"] is None:
+            assert v["boundary_point"] is True
+        else:
+            assert v["boundary_point"] is False
+    assert any(v["boundary_point"] for v in body["variants"]), (
+        "a top-25 shortlist should contain at least one front-1 extreme point"
+    )
+
+
+# --------------------------------------------------------------------------
+# The stated expectation has to be one the machine can meet
+# --------------------------------------------------------------------------
+
+
+def test_the_scan_estimate_includes_getting_the_model_onto_the_card():
+    """It told a judge "about 3 s" for a scan that took 8.5 s.
+
+    The compute really was 1.8 s; the missing 6.8 s was loading ESM-2, which
+    the handler paid on every request because it built a fresh scanner each
+    time. The demo script says to state the number out loud before it
+    finishes - which only helps if the number is right.
+    """
+    from plastivore.api.validate import MODEL_LOAD_SECONDS, validate_sequence
+
+    # A real sequence: an all-A string is flagged as nucleotides, correctly.
+    seq = (
+        "KVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTP"
+        "GSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL"
+    )
+    cold = validate_sequence(seq, model_resident=False)
+    warm = validate_sequence(seq, model_resident=True)
+
+    assert cold.estimated_scan_seconds > warm.estimated_scan_seconds
+    assert cold.estimated_scan_seconds - warm.estimated_scan_seconds == pytest.approx(
+        MODEL_LOAD_SECONDS
+    )
+    assert cold.estimated_scan_seconds >= 8.0, (
+        "a 129-residue scan on a cold model really takes about 8.5 s"
+    )
+    assert "onto the card" in " ".join(cold.warnings)
+    assert "already resident" in " ".join(warm.warnings)
+    assert cold.model_resident is False and warm.model_resident is True
+
+
+def test_one_scanner_is_reused_for_the_whole_process(server):
+    """A fresh ESM2Scanner per request pays 3.4-7.9 s of load every time."""
+    _srv, _port, state = server
+    a = state.live_scanner()
+    b = state.live_scanner()
+    assert a is b, "the process must hold ONE scanner"
+    # Untouched by this test, so it must not claim residency it does not have.
+    assert state.esm_model_resident is (getattr(a, "_model", None) is not None)
+
+
+# --------------------------------------------------------------------------
+# Binding
+# --------------------------------------------------------------------------
+
+
+def test_port_zero_really_means_an_ephemeral_port():
+    """`port or SERVER.port` turned 0 into 8765, because `0 or 8765` is 8765.
+
+    The consequence was not a crash. With a demo server already running on the
+    default port, this suite's server bound the SAME port, Windows delivered
+    the connections to the other process, and the tests quietly asserted
+    against someone else's state.
+    """
+    from plastivore.api.server import make_server
+    from plastivore.config import SERVER
+
+    srv = make_server(AppState(), host=HOST, port=0)
+    try:
+        bound = srv.server_address[1]
+        assert bound != SERVER.port
+        assert bound > 0
+    finally:
+        srv.server_close()
+
+
+def test_a_second_server_on_the_same_port_is_refused_loudly():
+    """Starting run.ps1 twice must fail, not shadow the first instance."""
+    from plastivore.api.server import make_server
+
+    first = make_server(AppState(), host=HOST, port=0)
+    port = first.server_address[1]
+    try:
+        with pytest.raises(OSError):
+            second = make_server(AppState(), host=HOST, port=port)
+            second.server_close()
+    finally:
+        first.server_close()
