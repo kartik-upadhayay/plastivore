@@ -26,6 +26,7 @@ import functools
 import inspect
 import io
 import sqlite3
+import threading
 import time
 from dataclasses import is_dataclass
 from datetime import datetime, timezone
@@ -143,12 +144,21 @@ class CacheStore:
         self.blob_dir = blob_dir or PATHS.blobs
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.blob_dir.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self.db_path)
-        self._conn.executescript(_SCHEMA)
-        self._conn.commit()
+        # check_same_thread=False plus an explicit lock, because
+        # ThreadingHTTPServer gives every request its own thread and the
+        # sqlite3 driver refuses a connection created in another one. The
+        # lock, not the driver's check, is what keeps access serialised.
+        # Cache operations are tiny, so serialising them costs nothing; the
+        # GPU semaphore already serialises everything expensive.
+        self._db_lock = threading.RLock()
+        self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
+        with self._db_lock:
+            self._conn.executescript(_SCHEMA)
+            self._conn.commit()
 
     def close(self) -> None:
-        self._conn.close()
+        with self._db_lock:
+            self._conn.close()
 
     def __enter__(self) -> CacheStore:
         return self
@@ -192,7 +202,7 @@ class CacheStore:
         if not blob.exists():
             blob.write_bytes(value)
 
-        self._conn.execute(
+        self._write(
             "INSERT OR REPLACE INTO entries (key, tier, scorer, scorer_version,"
             " model_id, model_params, duration_ms, created_at, value_sha256,"
             " byte_length, blob_path) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
@@ -210,18 +220,38 @@ class CacheStore:
                 blob.name,
             ),
         )
-        self._conn.commit()
         return digest
+
+    # -- thread-safe access ------------------------------------------------
+    #
+    # ThreadingHTTPServer gives every request its own thread, and a sqlite3
+    # connection refuses use from a thread other than the one that created
+    # it. The connection is opened with check_same_thread=False and EVERY
+    # access goes through these two helpers, which hold the lock. Nothing
+    # touches self._conn directly.
+
+    def _query(self, sql: str, params: tuple = ()) -> list[tuple]:
+        with self._db_lock:
+            cur = self._conn.execute(sql, params)
+            rows = cur.fetchall()
+            self._last_description = cur.description
+            return rows
+
+    def _write(self, sql: str, params: tuple = ()) -> None:
+        with self._db_lock:
+            self._conn.execute(sql, params)
+            self._conn.commit()
 
     # -- reading -----------------------------------------------------------
 
     def get(self, key: str) -> bytes | None:
-        row = self._conn.execute(
+        rows = self._query(
             "SELECT blob_path, value_sha256, byte_length FROM entries WHERE key = ?",
             (key,),
-        ).fetchone()
-        if row is None:
+        )
+        if not rows:
             return None
+        row = rows[0]
         blob = self.blob_dir / row[0]
         if not blob.exists():
             # The metadata outlived its blob. Report a miss rather than
@@ -238,30 +268,30 @@ class CacheStore:
         return self.get(key) is not None
 
     def entries(self) -> list[dict[str, Any]]:
-        cur = self._conn.execute(
-            "SELECT key, tier, scorer, scorer_version, model_id, model_params,"
-            " duration_ms, created_at, value_sha256, byte_length FROM entries"
-            " ORDER BY created_at"
+        cols = [
+            "key", "tier", "scorer", "scorer_version", "model_id",
+            "model_params", "duration_ms", "created_at", "value_sha256",
+            "byte_length",
+        ]
+        rows = self._query(
+            f"SELECT {', '.join(cols)} FROM entries ORDER BY created_at"
         )
-        cols = [c[0] for c in cur.description]
-        return [dict(zip(cols, r)) for r in cur.fetchall()]
+        return [dict(zip(cols, r)) for r in rows]
 
     def count(self) -> int:
-        return int(self._conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0])
+        return int(self._query("SELECT COUNT(*) FROM entries")[0][0])
 
     def purge(self, key: str) -> bool:
         """Remove one entry and its blob. What 'Recompute from scratch' calls."""
-        row = self._conn.execute(
-            "SELECT blob_path FROM entries WHERE key = ?", (key,)
-        ).fetchone()
-        if row is None:
+        rows = self._query("SELECT blob_path FROM entries WHERE key = ?", (key,))
+        if not rows:
             return False
-        self._conn.execute("DELETE FROM entries WHERE key = ?", (key,))
-        self._conn.commit()
-        blob = self.blob_dir / row[0]
-        still_used = self._conn.execute(
-            "SELECT 1 FROM entries WHERE blob_path = ? LIMIT 1", (row[0],)
-        ).fetchone()
+        blob_name = rows[0][0]
+        self._write("DELETE FROM entries WHERE key = ?", (key,))
+        blob = self.blob_dir / blob_name
+        still_used = self._query(
+            "SELECT 1 FROM entries WHERE blob_path = ? LIMIT 1", (blob_name,)
+        )
         if blob.exists() and not still_used:
             blob.unlink()
         return True
@@ -274,9 +304,13 @@ class CacheStore:
         """
         problems: list[dict[str, Any]] = []
         for e in self.entries():
-            row = self._conn.execute(
+            rows = self._query(
                 "SELECT blob_path FROM entries WHERE key = ?", (e["key"],)
-            ).fetchone()
+            )
+            row = rows[0] if rows else None
+            if row is None:
+                problems.append({"key": e["key"], "problem": "metadata vanished"})
+                continue
             blob = self.blob_dir / row[0]
             if not blob.exists():
                 problems.append({"key": e["key"], "problem": "blob missing"})
