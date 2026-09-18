@@ -1,0 +1,118 @@
+{
+  "assets": {
+    "3dmol": {
+      "bytes": 537792,
+      "licence": "BSD-3-Clause",
+      "path": "web/vendor/3Dmol-min.js",
+      "sha256": "f7cc78921ae72e7623e89cdd111434f58c2efddd2ffda1cd212644b406fb8016",
+      "source": "https://cdn.jsdelivr.net/npm/3dmol@2.5.5/build/3Dmol-min.js",
+      "version": "2.5.5"
+    },
+    "ibm-plex-mono-400": {
+      "bytes": 14708,
+      "family": "IBM Plex Mono",
+      "licence": "OFL-1.1",
+      "path": "web/vendor/fonts/ibm-plex-mono-400.woff2",
+      "role": "true mono, sequences and hashes",
+      "sha256": "08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.3.0/files/ibm-plex-mono-latin-400-normal.woff2",
+      "version": "5.3.0",
+      "weight": 400
+    },
+    "ibm-plex-mono-500": {
+      "bytes": 14888,
+      "family": "IBM Plex Mono",
+      "licence": "OFL-1.1",
+      "path": "web/vendor/fonts/ibm-plex-mono-500.woff2",
+      "role": "true mono, sequences and hashes",
+      "sha256": "01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.3.0/files/ibm-plex-mono-latin-500-normal.woff2",
+      "version": "5.3.0",
+      "weight": 500
+    },
+    "ibm-plex-sans-400": {
+      "bytes": 22588,
+      "family": "IBM Plex Sans",
+      "licence": "OFL-1.1",
+      "path": "web/vendor/fonts/ibm-plex-sans-400.woff2",
+      "role": "workhorse sans, UI",
+      "sha256": "3b646991d30055a93a4ecc499713d4347953a74a947ecab435ab72070cbdab0e",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.3.0/files/ibm-plex-sans-latin-400-normal.woff2",
+      "version": "5.3.0",
+      "weight": 400
+    },
+    "ibm-plex-sans-500": {
+      "bytes": 24184,
+      "family": "IBM Plex Sans",
+      "licence": "OFL-1.1",
+      "path": "web/vendor/fonts/ibm-plex-sans-500.woff2",
+      "role": "workhorse sans, UI",
+      "sha256": "0717336fb31fcdcde4b8deb3675bb4a0f7f6d484864afcd6751ac29975962203",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.3.0/files/ibm-plex-sans-latin-500-normal.woff2",
+      "version": "5.3.0",
+      "weight": 500
+    },
+    "ibm-plex-sans-600": {
+      "bytes": 24252,
+      "family": "IBM Plex Sans",
+      "licence": "OFL-1.1",
+      "path": "web/vendor/fonts/ibm-plex-sans-600.woff2",
+      "role": "workhorse sans, UI",
+      "sha256": "8960851d691c054ed38e259bdcf1a6190d157b4203ed5bb32c632a863fb8ec2f",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.3.0/files/ibm-plex-sans-latin-600-normal.woff2",
+      "version": "5.3.0",
+      "weight": 600
+    },
+    "licence-3dmol": {
+      "bytes": 4283,
+      "licence": "BSD-3-Clause",
+      "path": "web/vendor/LICENSE-3Dmol.txt",
+      "sha256": "4c6eaaed856f3f28a3b1a98e74f4a8a71618de7d51ea4155c29f6f793bcef861",
+      "source": "https://cdn.jsdelivr.net/npm/3dmol@2.5.5/LICENSE"
+    },
+    "licence-ibm-plex-mono": {
+      "bytes": 5299,
+      "licence": "OFL-1.1",
+      "path": "web/vendor/fonts/OFL-ibm-plex-mono.txt",
+      "sha256": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.3.0/LICENSE"
+    },
+    "licence-ibm-plex-sans": {
+      "bytes": 4429,
+      "licence": "OFL-1.1",
+      "path": "web/vendor/fonts/OFL-ibm-plex-sans.txt",
+      "sha256": "d0283623ef57e722fd0eb688a8041589670c608ab780cd3612d06ba6f153d3fd",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.3.0/LICENSE"
+    },
+    "licence-source-serif-4": {
+      "bytes": 4314,
+      "licence": "OFL-1.1",
+      "path": "web/vendor/fonts/OFL-source-serif-4.txt",
+      "sha256": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5.3.0/LICENSE"
+    },
+    "source-serif-4-400": {
+      "bytes": 20088,
+      "family": "Source Serif 4",
+      "licence": "OFL-1.1",
+      "path": "web/vendor/fonts/source-serif-4-400.woff2",
+      "role": "editorial serif, headings",
+      "sha256": "02194deb92d3975dd30e11a3824a1f1db32b48c93654e60560cb81ce8e7b5f95",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5.3.0/files/source-serif-4-latin-400-normal.woff2",
+      "version": "5.3.0",
+      "weight": 400
+    },
+    "source-serif-4-600": {
+      "bytes": 21532,
+      "family": "Source Serif 4",
+      "licence": "OFL-1.1",
+      "path": "web/vendor/fonts/source-serif-4-600.woff2",
+      "role": "editorial serif, headings",
+      "sha256": "f2b7e1cf1d277b7608231868135648f8ad8e2b58d8e97ca088bee15dc357bee7",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5.3.0/files/source-serif-4-latin-600-normal.woff2",
+      "version": "5.3.0",
+      "weight": 600
+    }
+  },
+  "note": "Resolved versions and hashes for vendored web assets. This file is the pin: re-running fetch_vendor.py verifies against it and refuses to swap a file for different bytes."
+}

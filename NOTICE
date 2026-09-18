@@ -36,8 +36,10 @@ ProteinMPNN
 
 3Dmol.js
   Path        web/vendor/3Dmol-min.js
+  Version     2.5.5  (537,792 bytes; pinned by sha256 in web/vendor/MANIFEST.json)
   Upstream    https://3dmol.csb.pitt.edu/
-  Licence     BSD 3-Clause — full text at web/vendor/LICENSES.md
+  Licence     BSD 3-Clause — full text bundled at web/vendor/LICENSE-3Dmol.txt,
+              indexed in web/vendor/LICENSES.md
   Citation    Rego N. & Koes D., "3Dmol.js: molecular visualization with
               WebGL", Bioinformatics 31(8):1322-1324 (2015).
   Vendored rather than loaded from a CDN: the venue must not need wifi.

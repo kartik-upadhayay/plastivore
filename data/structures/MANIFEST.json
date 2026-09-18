@@ -1,0 +1,180 @@
+{
+  "note": "Structures fetched from RCSB, raw bytes, never normalised. verified_numbering_map and admitted_to_library are both false until registry/structures.py asserts the map per docs/science/scaffold-curation.md. An entry that cannot be verified is dropped, not shipped with verified: false.",
+  "structures": {
+    "4EB0": {
+      "admitted_to_library": false,
+      "bytes": 217647,
+      "chains": {
+        "A": {
+          "author_numbering": [
+            36,
+            293
+          ],
+          "internal_gaps": [],
+          "resolved_ca": 258
+        }
+      },
+      "compnd": "MOL_ID: 1; MOLECULE: LCC; CHAIN: A; FRAGMENT: UNP RESIDUES 36-293; EC: 3.1.1.74; ENGINEERED: YES",
+      "het_groups": [
+        "SCN"
+      ],
+      "method": "X-RAY DIFFRACTION",
+      "path": "data/structures/4eb0.pdb",
+      "resolution": "1.50 ANGSTROMS.",
+      "sha256": "952288d4a49893ee259638bc72e17868b6903f0027c4bd4d207f76b9ddf85718",
+      "source": "https://files.rcsb.org/download/4EB0.pdb",
+      "terms": "PDB coordinate data, public domain (CC0 1.0)",
+      "title": "CRYSTAL STRUCTURE OF LEAF-BRANCH COMPOST BACTERIAL CUTINASE HOMOLOG",
+      "verified_numbering_map": false,
+      "why": "Leaf-branch compost cutinase (LCC) wild type. The second scaffold: the benchmark's LCC entries stay INELIGIBLE until this has a verified numbering map. ID from recall, so the report below is the check."
+    },
+    "6EQE": {
+      "admitted_to_library": false,
+      "bytes": 614952,
+      "chains": {
+        "A": {
+          "author_numbering": [
+            29,
+            293
+          ],
+          "internal_gaps": [],
+          "resolved_ca": 265
+        }
+      },
+      "compnd": "MOL_ID: 1; MOLECULE: POLY(ETHYLENE TEREPHTHALATE) HYDROLASE; CHAIN: A; SYNONYM: PETASE; EC: 3.1.1.101; ENGINEERED: YES",
+      "het_groups": [
+        "CL",
+        "NA"
+      ],
+      "method": "X-RAY DIFFRACTION",
+      "path": "data/structures/6eqe.pdb",
+      "resolution": "0.92 ANGSTROMS.",
+      "sha256": "08f76ad84526d2050c2f91f002374fb82a6a76e6a5fc7c2df1e691b096daf363",
+      "source": "https://files.rcsb.org/download/6EQE.pdb",
+      "terms": "PDB coordinate data, public domain (CC0 1.0)",
+      "title": "HIGH RESOLUTION CRYSTAL STRUCTURE OF A POLYETHYLENE TEREPHTHALATE DEGRADING HYDROLASE FROM IDEONELLA SAKAIENSIS",
+      "verified_numbering_map": false,
+      "why": "IsPETase. The primary scaffold. Already in the repo; re-fetched only to confirm the bytes match."
+    },
+    "6IJ6": {
+      "admitted_to_library": false,
+      "bytes": 206145,
+      "chains": {
+        "A": {
+          "author_numbering": [
+            31,
+            291
+          ],
+          "internal_gaps": [],
+          "resolved_ca": 261
+        }
+      },
+      "compnd": "MOL_ID: 1; MOLECULE: POLY(ETHYLENE TEREPHTHALATE) HYDROLASE; CHAIN: A; FRAGMENT: UNP RESIDUES 34-290; SYNONYM: PETASE; EC: 3.1.1.101; ENGINEERED: YES",
+      "het_groups": [],
+      "method": "X-RAY DIFFRACTION",
+      "path": "data/structures/6ij6.pdb",
+      "resolution": "1.95 ANGSTROMS.",
+      "sha256": "1eff2946e0090ca54c35cd6163609fa3b2355e3553180410a74d3ae77981f9b2",
+      "source": "https://files.rcsb.org/download/6IJ6.pdb",
+      "terms": "PDB coordinate data, public domain (CC0 1.0)",
+      "title": "CRYSTAL STRUCTURE OF PETASE S121E, D186H, R280A MUTANT FROM IDEONELLA SAKAIENSIS",
+      "verified_numbering_map": false,
+      "why": "IsPETase variant. ID stated in the review 10.3389/fbioe.2023.1263996."
+    },
+    "7QVH": {
+      "admitted_to_library": false,
+      "bytes": 1014282,
+      "chains": {
+        "A": {
+          "author_numbering": [
+            27,
+            291
+          ],
+          "internal_gaps": [],
+          "resolved_ca": 265
+        },
+        "B": {
+          "author_numbering": [
+            27,
+            298
+          ],
+          "internal_gaps": [],
+          "resolved_ca": 272
+        },
+        "C": {
+          "author_numbering": [
+            27,
+            293
+          ],
+          "internal_gaps": [],
+          "resolved_ca": 267
+        }
+      },
+      "compnd": "MOL_ID: 1; MOLECULE: POLY(ETHYLENE TEREPHTHALATE) HYDROLASE; CHAIN: A, B, C; SYNONYM: PET HYDROLASE,PETASE,PET-DIGESTING ENZYME; EC: 3.1.1.101; ENGINEERED: YES",
+      "het_groups": [
+        "PGE"
+      ],
+      "method": "X-RAY DIFFRACTION",
+      "path": "data/structures/7qvh.pdb",
+      "resolution": "2.24 ANGSTROMS.",
+      "sha256": "e16951c290773478f8a409ea829d9ff046651668dd3472b6f9e63ee27ee417dd",
+      "source": "https://files.rcsb.org/download/7QVH.pdb",
+      "terms": "PDB coordinate data, public domain (CC0 1.0)",
+      "title": "THE CRYSTAL STRUCTURE OF HOTPETASE, AN EVOLVED THERMOSTABLE VARIANT OF ISPETASE",
+      "verified_numbering_map": false,
+      "why": "HotPETase. ID stated in the review 10.3389/fbioe.2023.1263996."
+    },
+    "7SH6": {
+      "admitted_to_library": false,
+      "bytes": 226638,
+      "chains": {
+        "A": {
+          "author_numbering": [
+            29,
+            289
+          ],
+          "internal_gaps": [],
+          "resolved_ca": 261
+        }
+      },
+      "compnd": "MOL_ID: 1; MOLECULE: POLY(ETHYLENE TEREPHTHALATE) HYDROLASE; CHAIN: A; SYNONYM: PET HYDROLASE,PETASE,PET-DIGESTING ENZYME; EC: 3.1.1.101; ENGINEERED: YES; MUTATION: YES",
+      "het_groups": [
+        "SO4"
+      ],
+      "method": "X-RAY DIFFRACTION",
+      "path": "data/structures/7sh6.pdb",
+      "resolution": "1.44 ANGSTROMS.",
+      "sha256": "629690d5c50a83e9f28549c1f15ffca5c3c6c261b5e2168ba471622f1d6c702f",
+      "source": "https://files.rcsb.org/download/7SH6.pdb",
+      "terms": "PDB coordinate data, public domain (CC0 1.0)",
+      "title": "CRYSTAL STRUCTURE OF A PET HYDROLASE MUTANT FROM IDEONELLA SAKAIENSIS",
+      "verified_numbering_map": false,
+      "why": "FAST-PETase. ID stated in the review 10.3389/fbioe.2023.1263996."
+    },
+    "8GU5": {
+      "admitted_to_library": false,
+      "bytes": 359802,
+      "chains": {
+        "A": {
+          "author_numbering": [
+            2,
+            264
+          ],
+          "internal_gaps": [],
+          "resolved_ca": 263
+        }
+      },
+      "compnd": "MOL_ID: 1; MOLECULE: POLY(ETHYLENE TEREPHTHALATE) HYDROLASE; CHAIN: A; SYNONYM: PET HYDROLASE,PETASE,PET-DIGESTING ENZYME; EC: 3.1.1.101; ENGINEERED: YES",
+      "het_groups": [],
+      "method": "X-RAY DIFFRACTION",
+      "path": "data/structures/8gu5.pdb",
+      "resolution": "2.02 ANGSTROMS.",
+      "sha256": "676594d8b72b8db8915a905c12621b9782ab8ea20cbb9fbeb5e69e01df193443",
+      "source": "https://files.rcsb.org/download/8GU5.pdb",
+      "terms": "PDB coordinate data, public domain (CC0 1.0)",
+      "title": "WILD TYPE POLY(ETHYLENE TEREPHTHALATE) HYDROLASE",
+      "verified_numbering_map": false,
+      "why": "IsPETase. ID stated in the review 10.3389/fbioe.2023.1263996."
+    }
+  }
+}

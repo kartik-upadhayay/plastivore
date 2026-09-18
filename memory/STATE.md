@@ -3,8 +3,8 @@
 **Rewritten every session. This is the handover.** If you are a new session,
 read `../CLAUDE.md`, then this file, then start at "Next action".
 
-Last updated: **2026-09-18** — **Phase 0 complete**, bar one command that needs
-a human with internet (Q-008).
+Last updated: **2026-09-18** — **Phase 0 complete. All six steps done,
+nothing outstanding.**
 
 ---
 
@@ -19,7 +19,13 @@ a human with internet (Q-008).
 | 0.3 Benchmark curated, committed, tagged `benchmark-frozen-v1` | **done** — `474b348`, 29 entries |
 | 0.4 `scripts/freeze_benchmark.py` writes `.sha256` and `.meta.json`, refuses if changed | **done** — `518f448`, refusal tested |
 | 0.5 Assets moved in; ProteinMPNN vendored as a plain directory | **done** — `4a2cef2` |
-| 0.6 Fetch 3Dmol, fonts, PDB structures while internet exists | **scripts written and tested; the download itself is Q-008** |
+| 0.6 Fetch 3Dmol, fonts, PDB structures while internet exists | **done** — 6 structures, 3Dmol 2.5.5, 3 typefaces, all licence texts, 12 assets pinned by sha256 |
+
+**Correction worth knowing (D-022).** An earlier version of this file said step
+0.6 was blocked because the machine had no network. That was wrong: git-bash
+`curl` cannot resolve DNS, but **PowerShell with Python `urllib` works fine**.
+One tool's failure was generalised to the machine. Both fetch scripts ran
+clean from PowerShell.
 
 Phases 1-8 not started. Definitions in `docs/product/PRD.md`.
 
@@ -69,12 +75,28 @@ Run it yourself: `python scripts/freeze_benchmark.py --verify`
 ### Assets in place
 
 ```
-data/structures/6eqe.pdb                     08f76ad84526d205...  614,952 B
+data/structures/6eqe.pdb   IsPETase WT      0.92 A  265 CA  author  29-293
+data/structures/4eb0.pdb   LCC WT           1.50 A  258 CA  author  36-293
+data/structures/7sh6.pdb   FAST-PETase      1.44 A  261 CA  author  29-289
+data/structures/7qvh.pdb   HotPETase        2.24 A  265 CA  author  27-291
+data/structures/6ij6.pdb   ThermoPETase     1.95 A  261 CA  author  31-291
+data/structures/8gu5.pdb   PET hydrolase WT 2.02 A  263 CA  author   2-264  <- D-023
+data/structures/MANIFEST.json     sha256 + report per structure
+
+web/vendor/3Dmol-min.js           2.5.5, BSD-3-Clause, 537,792 B
+web/vendor/LICENSE-3Dmol.txt
+web/vendor/fonts/                 Source Serif 4, IBM Plex Sans, IBM Plex Mono
+                                  8 woff2 + 3 OFL texts, all v5.3.0
+web/vendor/MANIFEST.json          12 assets pinned by sha256
+
 tests/fixtures/mpnn/6eqe_unconditional.npz   fa149746c356a3fb...   27,492 B
 ProteinMPNN/                                 pinned 8907e667, plain directory
 docs/science/prior-art/dryrun_{score,mpnn}.py
 docs/product/concept-note.html + the submitted PDF
 ```
+
+Verify the web assets offline at any time:
+`python scripts/fetch_vendor.py --verify`
 
 ---
 
@@ -114,7 +136,14 @@ Two things Phase 1 can lean on, already verified:
    whose residues really are `LEH`, and the triad type-checks: S160=S, D206=D,
    H237=H. `test_numbering.py` should assert exactly this.
 2. **All 27 IsPETase benchmark mutations have wild-type residues matching
-   6EQE chain A.** Checked before freezing.
+   6EQE chain A**, and all four LCC entries match 4EB0. Checked before freezing.
+3. **`test_numbering.py` needs a negative case, and 8GU5 is it** (D-023). Same
+   protein as 6EQE, author numbering **2-264**, and the triad does **not**
+   type-check at 160/206/237 — those positions hold **D / I / D**. No naive
+   offset recovers it: 0, 27 and 28 give D/I/D, W/N/S, G/E/G. So the test
+   asserts 6EQE **passes** and 8GU5-under-6EQE-numbering **raises
+   `NumberingMismatch`** naming the disagreeing positions. A test that only
+   proves the happy path proves very little.
 
 `FeedstockSpec`'s field names are the source of truth for cache-pollution
 detection — read them off the class, never a hand-maintained list.
@@ -137,8 +166,11 @@ detection — read them off the class, never a hand-maintained list.
   Know this before being asked.
 - **Numbering maps remain the highest-consequence silent failure** (D-005),
   even though 6EQE is verified. Every *new* scaffold repays that cost.
-- **Q-008 blocks the 3D viewer, the typography and every scaffold beyond
-  IsPETase.** It does not block Phases 1-4.
+- **Beware generalising one tool's failure to the machine** (D-022). git-bash
+  `curl` cannot resolve DNS here; PowerShell with Python `urllib` downloads
+  fine. This produced a wrong conclusion once — that a whole build step needed
+  the director — and that kind of error hands him work he does not need to do.
+  Try a second tool before declaring a capability absent.
 - **The IDE appears to auto-stage untracked files.** An early commit picked up
   eight unintended files and a ProteinMPNN **gitlink**; it was rewound.
   **Commit with an explicit pathspec — `git commit --only -- <paths>` — and

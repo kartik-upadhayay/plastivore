@@ -515,3 +515,97 @@ a licence text by hand (we ship nothing we do not own, and a hand-typed licence
 is not a licence); hardcoding version pins the agent cannot verify (a pin that
 404s is worse than no pin for someone who cannot debug it); deferring to the
 venue (this is precisely the step that cannot be deferred).
+
+---
+
+## D-022 — 2026-09-18 — REVERSES D-021: the network works; step 6 was run by the agent
+
+**Supersedes the factual premise of D-021.** D-021 concluded the machine had no
+outbound network and that Phase 0 step 6 had to be handed to Kartik. **That was
+wrong**, and the error is recorded rather than quietly fixed.
+
+**What was actually true.** Network access is **tool-dependent**. git-bash
+`curl` fails with `Could not resolve host` for every domain, sandboxed or not —
+which is what was tested. But **PowerShell with Python `urllib` works fine**.
+Both fetch scripts ran successfully from PowerShell and downloaded everything.
+
+**The diagnostic mistake:** one tool's failure was generalised to the machine.
+A second tool should have been tried before concluding a capability was absent
+and handing work to the director.
+
+**Outcome.** Step 6 is **done**. Six structures, 3Dmol 2.5.5 with its
+BSD-3-Clause text, and all three typefaces with their OFL texts — 12 vendored
+assets, every one pinned by sha256 in a manifest. Q-008 is closed.
+
+**What D-021 got right and keeps.** The scripts' design stands on its own: they
+are idempotent, never overwrite a file whose hash differs, pin what they
+fetched, resolve versions from the registry rather than trusting a hardcoded
+version that could 404, and exit 0 or print a numbered problem list. That is
+still correct for a re-fetch on a fresh machine, and `--verify` runs offline.
+
+---
+
+## D-023 — 2026-09-18 — 8GU5 demonstrates the numbering hazard in-repo; not admitted
+
+**Decision.** `data/structures/8gu5.pdb` (wild-type PET hydrolase) is fetched
+and recorded but **not admitted to the scaffold library**, and it is adopted as
+the fixture for the negative case in `tests/test_numbering.py`.
+
+**Rationale.** 8GU5 is the same protein as 6EQE under **completely different
+author numbering: 2-264 against 6EQE's 29-293.** Measured consequences:
+
+- The catalytic triad does **not** type-check at 160/206/237 in 8GU5 — those
+  positions hold **D / I / D**, not S / D / H.
+- **No naive offset recovers it.** Offsets of 0, 27 and 28 give D/I/D, W/N/S
+  and G/E/G respectively. The relationship is not a simple shift.
+
+This is exactly the failure D-005 and ADR-001 exist to prevent, now sitting in
+the repository as a concrete example rather than a warning. A single global
+`author_offset` would silently place every mutation at the wrong residue, and
+`author_offset = 0` being correct for 6EQE is a coincidence of that deposition.
+
+**Consequence.** `test_numbering.py` gets two cases, not one: 6EQE **must
+pass**, and 8GU5 under 6EQE numbering **must raise `NumberingMismatch`** naming
+the disagreeing positions. A test that only proves the happy path proves very
+little.
+
+`data/structures/MANIFEST.json` records `verified_numbering_map: false` and
+`admitted_to_library: false` for every fetched structure, including 8GU5, until
+`registry/structures.py` asserts each map. An entry that cannot be verified is
+dropped, not shipped with `verified: false`.
+
+---
+
+## D-024 — 2026-09-18 — The LCC-ICCG correction is confirmed against coordinates
+
+**Decision.** No change; recorded because the evidence improved from "a review
+states it" to "the coordinates prove it".
+
+`4EB0` chain A (LCC wild type, 1.50 A, 258 resolved CA, author 36-293) was
+checked residue by residue:
+
+```
+F243I   expect F at 243 -> found F   OK
+D238C   expect D at 238 -> found D   OK
+S283C   expect S at 283 -> found S   OK
+Y127G   expect Y at 127 -> found Y   OK
+
+the handoff's version, on the correct scaffold:
+S238C   -> DROPPED by protocol 1.4 (found D238)
+D283C   -> DROPPED by protocol 1.4 (found S283)
+```
+
+**Position 238 in LCC is aspartate and 283 is serine.** All four benchmark LCC
+entries verify; both of the handoff's transposed residues are rejected.
+
+This also substantiates the subtler point from CURATION-NOTES.md: on
+**IsPETase** `S238C` passes a residue check by coincidence, because IsPETase
+really does have Ser238. It is caught only when checked against the **correct
+scaffold**, which is why `scaffold_id` and `numbering` are mandatory per entry
+rather than inferred.
+
+**Bonus confirmation.** `6IJ6` is deposited as "PETASE S121E, D186H, R280A
+MUTANT" — ThermoPETase — and residues 121/186/280 really are E/H/A. That is
+primary-source confirmation from a structure deposition that ThermoPETase's
+three substitutions are a subset of FAST-PETase's five, which is what the
+deduplication in CURATION-NOTES.md rests on.

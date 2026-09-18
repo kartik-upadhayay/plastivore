@@ -160,31 +160,40 @@ Test-Path "$env:USERPROFILE\.cache\huggingface\hub\models--facebook--esm2_t33_65
 be replaced quickly; the others are small. Anything missing must be restored
 **while internet is available**, not at the venue.
 
-**Fetched by Q-008 — `False` here is expected until you have run the two
-fetch commands:**
+**Vendored web assets — fetched, and these must all be `True`:**
 
 ```powershell
-Test-Path web\vendor\3Dmol-min.js, web\vendor\fonts, web\vendor\MANIFEST.json
+Test-Path web\vendor\3Dmol-min.js, web\vendor\LICENSE-3Dmol.txt, web\vendor\fonts, web\vendor\MANIFEST.json
 ```
 
-**Expect** all `True` **after** running:
+**Expect** all `True`.
 
-```powershell
-.venv\Scripts\python.exe scripts\fetch_structures.py
-.venv\Scripts\python.exe scripts\fetch_vendor.py
-```
-
-Then verify, offline:
+**Verify their contents have not changed**, offline, at any time:
 
 ```powershell
 .venv\Scripts\python.exe scripts\fetch_vendor.py --verify
 ```
 
-**A `False` before that is not a failure of this check** — it is Q-008 in
-`memory/OPEN-QUESTIONS.md`, still outstanding. Nothing in Phases 1-4 is
-blocked by it: IsPETase alone is sufficient for a green spine and for the
-gate. What is lost if it is never run is the 3D viewer (already bottom of the
-cut list), the three-face typography, and every scaffold beyond IsPETase.
+**Expect** every line `ok` and a final `VERIFY OK`.
+
+**If it fails** — re-fetch on a machine with internet:
+
+```powershell
+.venv\Scripts\python.exe scripts\fetch_vendor.py
+.venv\Scripts\python.exe scripts\fetch_structures.py
+```
+
+Both are safe to re-run, refuse to overwrite a file whose hash differs, and
+exit `0` or print a **numbered problem list**. If either exits `1`, report the
+list — **do not substitute a different PDB ID**, because a wrong structure
+produces plausible-looking garbage rather than an error.
+
+**Note on running them.** Both paths are relative, so run them **from the
+repository root** or they will not resolve:
+
+```powershell
+cd C:\Users\karti\OneDrive\Desktop\Startup\Plastivore
+```
 
 ---
 
