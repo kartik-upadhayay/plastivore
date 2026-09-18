@@ -264,3 +264,49 @@ Everything above shipped, with these deviations worth recording.
 There is no bundler, so nothing else catches a mistyped import path or a font
 that was never vendored, and a broken relative path is a blank page at the
 venue.
+
+---
+
+## Rebuilt to Image A
+
+The section above was written from the mockups; the first implementation was
+written from **this document** rather than from the mockups themselves, and was
+missing seven of Image A's screens as a result. See D-031.
+
+`docs/product/mockups/` now holds all five images. `handout.md` §0 is the
+manifest and takes precedence over the prose here where the two differ.
+
+| | |
+|---|---|
+| `image-A-build-target.png` | **The specification.** Seven screens |
+| `image-B-rejected-dark.png` | Rejected as a direction. Two ideas only: numbered panel headers, and the four-stage pipeline strip |
+| `image-C-logo.png` | The logo. Redrawn as `web/assets/logo-mark.svg` |
+| `other-mockup-2.png`, `other-mockup-3.png` | The remaining explorations, kept for the record |
+
+### Screens, and where each one lives
+
+| Image A screen | Route | Module |
+|---|---|---|
+| 1 Homepage | `#home` | `panels/home.js` |
+| 2 Feedstock input | `#design` | `panels/feedstock.js` + the stage strip in `main.js` |
+| 3 Design results | `#results` | `panels/pareto.js`, `panels/results.js` |
+| 4 Variant detail | `#variant` | `panels/variant.js` |
+| 5 Validation gate | `#validation` | `panels/gate.js` |
+| 6 Impact | `#impact` | `panels/carbon.js` |
+| 7 About | `#about` | `panels/about.js` |
+
+### What was taken, and what was refused
+
+**Taken:** the persistent sidebar with Settings/Help pinned, the serif/sans/mono
+split, the generous whitespace, hairline rules instead of shadows, the small
+all-caps eyebrows, green as an accent and never a large fill, the numbered
+stepper, the stage cards with tick/spinner/hollow dots, the tab rows, the
+DESIGN SPACE callout, the mutation-map chips, the sequence block with a copy
+button, and the footer line *"Computational predictions only. Not
+experimentally validated."*
+
+**Refused:** every number, and the photography. The textile images are of
+unknown origin, so the hero is rendered from PDB coordinates and the About
+portrait is a flat editorial card. `1,800 kg` for mechanical recycling is
+refused specifically: there is no defensible published figure for dyed
+cotton-blended textile shoddy, so that bar reads **NOT MODELLED** and says why.

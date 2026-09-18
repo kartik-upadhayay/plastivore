@@ -3,8 +3,8 @@
 **Rewritten every session. This is the handover.** If you are a new session,
 read `../CLAUDE.md`, then this file, then start at "Next action".
 
-Last updated: **2026-09-18** — **Phases 0-6 complete. 223 tests pass.
-The interface is built and verified in a real browser.**
+Last updated: **2026-09-18** — **Phases 0-6 complete. 235 tests pass.
+The interface is built to Image A and verified in a real browser.**
 
 > ### GPU status
 >
@@ -24,7 +24,7 @@ The interface is built and verified in a real browser.**
 | 3 — Spine green | **done**, `9e1f4ee` |
 | 4 — The gate | **done**, `f6e1ffb` |
 | 5 — Server | **done**, `14718a3` |
-| 6 — **Frontend** | **done**, 223 tests |
+| 6 — **Frontend** | **done**, rebuilt to Image A, 235 tests |
 | 7 — Artefact (export) | **next** |
 | 8 — Hardening | not started |
 
@@ -37,11 +37,12 @@ The interface is built and verified in a real browser.**
 ```
 
 Warms, runs the gate, then listens on `http://127.0.0.1:8765/`. The page opens
-on **Validation**, not on the design panel: the first thing anyone sees is the
-test the scoring had to pass.
+on the **homepage** (Image A, screen 1), where the invited click is "See the
+validation" — the test comes before the output.
 
 Verified in headless Chrome over CDP — **zero exceptions, zero console errors,
-zero failed requests** — across all five views, and again with a FAIL gate.
+zero failed requests, no horizontal overflow** — across all eight routes, and
+again against a FAIL gate.
 
 | | |
 |---|---|
@@ -108,14 +109,14 @@ $env:HF_HUB_OFFLINE=1
 
 | Module | Tests | Notes |
 |---|---|---|
-| `test_api.py` | 25 | the 409; **strict JSON**; ephemeral ports; the scan estimate |
+| `test_api.py` | 27 | the 409; **strict JSON**; ephemeral ports; the scan estimate |
 | `test_cache_boundary.py` | 28 | pollution detection |
 | `test_gate_lock.py` | 24 | token logic, fingerprints |
 | `test_numbering.py` | 22 | 8GU5 as the negative fixture |
 | `test_spine.py` | 21 | generation is exhaustive, then the veto narrows it |
 | `test_active_site.py` | 17 | **new** — the veto, and that the pipeline honours it |
 | `test_lca_identity.py` | 17 | includes the exact spread decomposition |
-| `test_frontend_contract.py` | 26 | **new** — see below |
+| `test_frontend_contract.py` | 38 | the grep, plus every Image A screen by id |
 | `test_intrinsic.py` / `test_mpnn_parity.py` / `test_enrichment.py` / `test_scaffolds.py` | 43 | |
 
 **`test_frontend_contract.py` is the grep the frontend doc asked for.** There is
@@ -129,18 +130,52 @@ gradients.
 
 ---
 
+## The build target lives in the repo now
+
+`docs/product/mockups/` holds all five mockups. **Image A is the spec, not
+inspiration** — `handout.md` §0 describes each of its seven screens. Image B is
+rejected as a direction; exactly two things are taken from it (numbered panel
+headers, the four-stage pipeline strip) and rendered in Image A's light
+palette. Image C is the logo, redrawn as `web/assets/logo-mark.svg`.
+
+The first pass at the frontend was built from §8's *prose summary* of the
+mockups because the images were not in the repository, and it was missing the
+homepage, the logo, the stepper, the stage cards, the tab rows, the variant
+detail and the About screen. See D-031. Those exist now, and
+`test_frontend_contract.py` asserts every screen by id.
+
+**Every number in the mockups is invented.** The test file carries the list:
+`12.4x`, `12,481`, `1,420 kg`, `71,000 t/yr`, `3,200`/`1,800`/`380 kg`,
+`#0047`, `v2025.08`, `5/5 recovered`, `2-5 minutes`. The greps strip comments
+first, so the source can still explain what each one was replaced with.
+
+---
+
 ## The frontend, as built
 
 ```
 web/
-  index.html  app.css
+  index.html  app.css  app2.css
+  assets/ logo-mark.svg
   js/ main.js store.js api.js fmt.js dom.js
-      panels/ gate feedstock results pareto structure carbon provenance
-              scaffolds sequence
+      panels/ home gate feedstock results pareto structure carbon provenance
+              scaffolds sequence variant about
 ```
 
-Vanilla ES modules, zero build step. Sidebar: **New design · Results ·
-Validation · Impact · Library**, numbered `01`–`11` across the panels.
+Vanilla ES modules, zero build step. Eight routes: `home · design · results ·
+variant · validation · impact · library · about`.
+
+- **`app2.css` holds everything from Image A** — the dark hero band, the
+  stepper, the stage cards, the tab rows, the variant detail, the life-cycle
+  bars. `app.css` is unchanged and still carries the concept-note tokens
+- The homepage is **the only dark surface**, and the sidebar and the Layer
+  strip are hidden there. It computes nothing
+- The hero image is **rendered from 6EQE coordinates by 3Dmol**. The green
+  marks are the catalytic triad plus the positions the current shortlist
+  proposes — both from data. No stock photography anywhere; a test asserts no
+  raster file exists under `web/`
+- The sidebar nav carries **line icons**; the **stepper owns the numbers** and
+  appears on the design route only
 
 Rules held, and tested:
 

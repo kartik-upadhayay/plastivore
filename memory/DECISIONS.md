@@ -788,3 +788,63 @@ helps if the number is right.
 the estimate only while the model is not on the card. Measured through the UI
 afterwards: first scan estimate 11.3 s / actual **11.4 s**; second scan estimate
 3.0 s / actual **1.5 s**.
+
+
+---
+
+## D-031 — 2026-09-18 — The first frontend was built from a paragraph about the mockups, not the mockups
+
+**The mockup images were never saved into the repository.** They arrived in the
+first message of the original session, that conversation was compacted, and the
+only surviving record was `handout.md` §8's prose summary — "build Kartik's
+mockup #4: light editorial surfaces, deep-green accent, persistent left
+sidebar".
+
+Building to that summary produced a defensible app that was **missing whole
+screens**: no homepage, no logo, no numbered stepper, no pipeline stage cards,
+no tab rows, no variant-detail screen, no About. Kartik noticed, asked directly
+whether there was any reference for the design, and supplied the images again
+with an expanded §0 naming each one.
+
+**Decision.** All five mockups are committed to `docs/product/mockups/`, named
+by their role, and §0 of the handout is the manifest. `web/assets/logo-mark.svg`
+is the logo redrawn as SVG.
+
+**The durable lesson is not "look at the images".** It is that *a summary of an
+artefact is not the artefact*, and that anything a later phase must build to
+has to live in the repository. A file that only exists in a conversation is a
+file that will be lost when that conversation is compacted.
+
+`tests/test_frontend_contract.py` now asserts every screen from Image A exists
+by id, so the omission cannot recur silently.
+
+---
+
+## D-032 — 2026-09-18 — A hidden host makes 3Dmol draw nothing, forever
+
+Both viewers mounted during boot, while their view still had `display: none`.
+A host inside a hidden view is 0x0; 3Dmol creates a zero-size canvas, records
+itself as mounted, and never redraws. The variant screen said "loading the
+structure" for the rest of the session.
+
+**Decision.** Neither viewer records a mount unless `clientWidth` and
+`clientHeight` are both non-zero, so a mount attempted while hidden is retried
+the next time the view is rendered. The same guard covers the hero.
+
+---
+
+## D-033 — 2026-09-18 — The contract grep must read shipped strings, not comments
+
+`test_forbidden_vocabulary_is_absent` and
+`test_no_placeholder_from_the_mockups_survived` began failing on the source
+comments that exist precisely to record what was replaced: `1,420 kg` appears
+in `carbon.js` only in a comment explaining that it must never be rendered.
+
+**Decision.** The greps strip `//`, `/* */` and `<!-- -->` first. A test that
+cannot tell a shipped string from an explanation of one would force those
+explanations out of the code, which is the opposite of what this repository is
+for.
+
+Also in this pass: the tick and cross in the recovery panel are drawn as SVG
+rather than typed as `U+2713`/`U+2715`. The rule is line icons or none, and a
+dingbat depends on whatever font the machine happens to have.

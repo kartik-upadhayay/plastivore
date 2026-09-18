@@ -53,7 +53,7 @@ export function render() {
     headline(g, enr),
     h('div', { class: 'cols c-7-5' },
       h('div', {}, enrichmentBars(enr), histogram(enr)),
-      h('div', {}, recovered(enr), pullquote())),
+      h('div', {}, recovered(enr), benchmarkComposition(g, enr), pullquote())),
     h('div', { class: 'cols c-1-1' },
       h('div', {}, conditionsTable(g), baselines(enr)),
       h('div', {}, discrimination(enr), ablation(enr))),
@@ -228,6 +228,44 @@ function crossIcon() {
   return s('svg', { width: 13, height: 13, viewBox: '0 0 14 14', fill: 'none',
     stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round' },
     s('path', { d: 'M3.4 3.4 10.6 10.6M10.6 3.4 3.4 10.6' }));
+}
+
+/** What the frozen benchmark is made of, and what was excluded from the test.
+ *
+ * The mockup lists three datasets with 51, 37 and 62 mutants. Ours has 29
+ * entries, and the exclusions matter more than the total: 14 of the 29 are
+ * eligible for the primary test, and every one of the other 15 is excluded for
+ * a stated reason rather than quietly dropped. */
+function benchmarkComposition(g, enr) {
+  const counts = (store.get().benchmark || {}).counts_by_label || {};
+  const excluded = enr.excluded || {};
+  if (!Object.keys(counts).length) return null;
+
+  return h('div', { style: { marginTop: '16px' } },
+    h('h3', {}, 'The frozen benchmark'),
+    h('table', {},
+      h('thead', {}, h('tr', {},
+        h('th', {}, 'class'), h('th', { class: 'n' }, 'entries'), h('th', {}, ''))),
+      h('tbody', {},
+        Object.entries(counts).map(([label, n]) => h('tr', {},
+          h('td', {}, label),
+          h('td', { class: 'n' }, fmt.count(n)),
+          h('td', { class: 'small faint' },
+            label === 'beneficial' ? 'the primary test'
+              : label === 'deleterious' ? 'the negatives AUROC needs'
+                : 'reported, not tested'))),
+        h('tr', {},
+          h('td', {}, h('b', {}, 'eligible for the primary test')),
+          h('td', { class: 'n' }, h('b', {}, fmt.count(enr.n_eligible))),
+          h('td', { class: 'small faint' }, 'beneficial, on a scaffold in the library')))),
+    h('h4', {}, 'Excluded, with the reason'),
+    h('table', {},
+      h('tbody', {}, Object.entries(excluded).map(([reason, n]) => h('tr', {},
+        h('td', { class: 'small' }, reason),
+        h('td', { class: 'n' }, fmt.count(n)))))),
+    h('p', { class: 'small faint' },
+      'The primary objective was declared singular in advance, so nothing here ',
+      'can be swapped in after the fact to improve the verdict.'));
 }
 
 function pullquote() {
