@@ -82,8 +82,21 @@ sm_120 kernels. The fix is the index URL, never the driver.
 C:\Users\karti\.cache\huggingface\hub\models--facebook--esm2_t33_650M_UR50D
 ```
 
-Loads from that cache in **2.6 s** with `HF_HUB_OFFLINE=1` and
-`local_files_only=True`, 651M params. **Cold start is a non-issue.**
+Loads from that cache with `HF_HUB_OFFLINE=1` and `local_files_only=True`,
+651M params.
+
+**CORRECTED 2026-09-18 (D-025).** This previously said **2.6 s** and "cold
+start is a non-issue". Measured on this machine:
+
+| | |
+|---|---|
+| cold, first load after boot | **21.5 s** |
+| warm disk, separate processes | **7.6 - 8.6 s** |
+
+**Cold start is therefore NOT a non-issue.** The server must load the model at
+startup rather than on the first request, or the first judge interaction pays
+20 seconds with no explanation. `serve.py` warms it before it starts listening,
+and `scripts/preflight.py` does the same.
 
 `models/esm.py` must raise `ModelWeightsMissing` naming this path rather than
 silently reaching the network.
@@ -128,10 +141,31 @@ demo. Set it to `0.0`.
 `k_neighbors = checkpoint['num_edges']` (= 48 for `v_48_020`). **Never
 hardcode it** — it silently differs between checkpoints.
 
-### tied_featurize returns 20 values
+### tied_featurize returns 20 values, and residue_idx is at index 12
 
-`residue_idx` is **index 11 of the tail**. Unpack deliberately, not by
-guessing.
+**CORRECTED 2026-09-18 (D-025).** This previously read "index 11 of the
+tail", which is **wrong** and was found by running the code.
+
+The return order is:
+
+```
+0 X_out   1 S   2 mask   3 lengths   4 chain_M   5 chain_encoding_all
+6 letter_list_list          7 visible_list_list
+8 masked_list_list          9 masked_chain_length_list_list
+10 chain_M_pos             11 omit_AA_mask
+12 residue_idx   <-- THIS ONE      13 dihedral_mask
+14 tied_pos_list_of_lists_list ... 19 tied_beta
+```
+
+So `residue_idx` is **absolute index 12**, i.e. `rest[6]` after unpacking the
+first six. `rest[11]` is `pssm_log_odds_all`, and passing that in raises
+`RuntimeError: Index tensor must have the same number of dimensions as input
+tensor` deep inside `gather_edges` -- far from the actual mistake, and it does
+not mention residue_idx at all.
+
+**Unpack by absolute index and assert**, which is what `models/mpnn.py` does:
+it checks the arity is 20 and that `residue_idx` has the same leading shape as
+`S`. Counting tail offsets is what went wrong.
 
 ### Literature numbering is PDB author numbering, not UniProt
 
@@ -177,7 +211,11 @@ ds = StructureDatasetPDB(pdb, truncate=None, max_length=20000)
 X, S, mask, lengths, chain_M, chain_encoding_all, *_rest = tied_featurize(
     [ds[0]], dev, {pdb[0]['name']: (['A'], [])},
     None, None, None, None, None, ca_only=False)
-# tied_featurize returns 20 values; residue_idx is index 11 of the tail
+# tied_featurize returns 20 values. residue_idx is ABSOLUTE INDEX 12,
+# i.e. _rest[6] here -- NOT _rest[11], which is pssm_log_odds_all.
+# Corrected in D-025; models/mpnn.py unpacks by absolute index and
+# asserts the arity and shape rather than counting tail offsets.
+residue_idx = _rest[6]
 log_p = model.unconditional_probs(X, mask, residue_idx, chain_encoding_all)
 # -> [1, L, 21]
 ```

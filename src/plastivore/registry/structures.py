@@ -46,6 +46,70 @@ TRIAD_EXPECTED = {"S": "S", "D": "D", "H": "H"}
 # --------------------------------------------------------------------------
 
 
+def parse_seqres(path: str | Path, chain: str = "A") -> str:
+    """The full construct sequence from SEQRES records, one-letter.
+
+    SEQRES lists every residue in the crystallised construct, including those
+    with no resolved coordinates and any expression tag. For 6EQE chain A that
+    is 298 residues: 1-290 are the UniProt record and 291-298 are `LEHHHHHH`.
+
+    This is how the project gets a full-length sequence for ESM-2 WITHOUT
+    touching the network and WITHOUT aligning anything. The dry run fetched it
+    from UniProt over HTTP; the same sequence is already in the file.
+    """
+    out: list[str] = []
+    for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
+        if line[:6] != "SEQRES":
+            continue
+        if len(line) < 20 or line[11] != chain:
+            continue
+        out.extend(THREE_TO_ONE.get(t, "X") for t in line[19:].split())
+    if not out:
+        raise ValueError(f"no SEQRES records for chain {chain!r} in {path}")
+    return "".join(out)
+
+
+def assert_seqres_consistent(
+    seqres: str,
+    residues: Sequence[Residue],
+    *,
+    scaffold_id: str,
+    seqres_offset: int,
+) -> None:
+    """Assert SEQRES agrees with the ATOM records, at a DECLARED offset.
+
+    `author_num = seqres_index + seqres_offset`, where the index is 0-based.
+    For 6EQE the offset is 1; for a structure whose numbering starts at 36 it
+    would be 36. It is DECLARED per scaffold and asserted here, never inferred
+    -- inferring it would mean searching for the best alignment, which is the
+    one operation this module refuses to perform.
+
+    A third independent check, free, on top of the sequence comparison and the
+    triad type-check.
+    """
+    disagreements: list[tuple[int, str, str]] = []
+    for r in residues:
+        idx = r.author_num - seqres_offset
+        if not (0 <= idx < len(seqres)):
+            disagreements.append((r.author_num, "<within SEQRES>", "<out of range>"))
+            continue
+        if seqres[idx] != r.one_letter:
+            disagreements.append((r.author_num, seqres[idx], r.one_letter))
+
+    if disagreements:
+        raise NumberingMismatch(
+            scaffold=scaffold_id,
+            disagreements=disagreements,
+            context=(
+                f"  SEQRES disagrees with the ATOM records at "
+                f"seqres_offset={seqres_offset}.\n"
+                f"  author_num = seqres_index + seqres_offset, 0-based index.\n"
+                f"  Do not search for an offset that fits -- that is alignment, "
+                f"and alignment is how a plausible-looking wrong map gets built."
+            ),
+        )
+
+
 def parse_pdb_chain(path: str | Path, chain: str = "A") -> list[Residue]:
     """Parse one chain's CA atoms, keeping AUTHOR residue numbers.
 

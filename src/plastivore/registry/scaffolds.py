@@ -20,11 +20,17 @@ from pathlib import Path
 
 from plastivore import hashing
 from plastivore.config import PATHS
-from plastivore.errors import NumberingMismatch, ScaffoldNotVerified
+from plastivore.errors import (
+    NumberingMismatch,
+    ScaffoldNotVerified,
+    StructureCoverageError,
+)
 from plastivore.registry.structures import (
     NumberingMap,
+    assert_seqres_consistent,
     build_numbering_map,
     parse_pdb_chain,
+    parse_seqres,
 )
 from plastivore.types import Scaffold
 
@@ -33,19 +39,54 @@ REQUIRED_KEYS = {
     "pdb_id", "pdb_path", "chain", "pdb_sha256", "structure_coverage",
     "excluded_author_nums", "catalytic_triad", "oxyanion_hole",
     "topt_c", "tm_c", "provenance", "verified",
+    "seqres_offset", "esm_span",
 }
 
 
 @dataclass(frozen=True)
 class LoadedScaffold:
-    """A scaffold whose numbering map has been asserted against its structure."""
+    """A scaffold whose numbering map has been asserted against its structure.
+
+    Two sequences, for two models, covering different numbers of positions:
+
+      `full_sequence` -- every residue in the crystallised construct, from
+        SEQRES. For 6EQE that is 298, including the `LEHHHHHH` tag.
+
+      `esm_sequence` -- the span ESM-2 scores, `esm_span` in author numbering.
+        For IsPETase that is 1-290, the UniProt record: 290 positions, which
+        is where the dry run's 5,510 single mutants (290 x 19) come from.
+        The tag is excluded; scoring an expression tag would be meaningless.
+
+      `numbering.sequence` -- the 265 residues with resolved coordinates,
+        which is all ProteinMPNN can see.
+
+    290 against 265 is exactly the coverage asymmetry the Pareto front has to
+    handle by intersecting, and by reporting how many candidates it dropped.
+    """
 
     scaffold: Scaffold
     numbering: NumberingMap
+    full_sequence: str
+    esm_sequence: str
+    esm_span: tuple[int, int]
+    seqres_offset: int
 
     @property
     def id(self) -> str:
         return self.scaffold.id
+
+    def esm_index(self, author_num: int) -> int:
+        """Index into `esm_sequence` for an author residue number."""
+        lo, hi = self.esm_span
+        if not lo <= author_num <= hi:
+            raise StructureCoverageError(
+                scaffold=self.id, positions=[author_num], coverage=self.esm_span
+            )
+        return author_num - lo
+
+    def esm_author_num(self, index: int) -> int:
+        """The inverse: author residue number for an `esm_sequence` index."""
+        return index + self.esm_span[0]
 
 
 def _validate_entry(raw: dict) -> None:
@@ -110,6 +151,36 @@ def _load_one(raw: dict, root: Path) -> LoadedScaffold:
 
     residues = parse_pdb_chain(pdb_path, raw["chain"])
 
+    # Third independent numbering check, and the source of the full-length
+    # sequence ESM-2 scores -- read from the file, never fetched, never aligned.
+    full_sequence = parse_seqres(pdb_path, raw["chain"])
+    seqres_offset = int(raw["seqres_offset"])
+    try:
+        assert_seqres_consistent(
+            full_sequence,
+            residues,
+            scaffold_id=raw["id"],
+            seqres_offset=seqres_offset,
+        )
+    except NumberingMismatch as exc:
+        raise ScaffoldNotVerified(
+            scaffold=raw["id"],
+            reason=f"SEQRES disagrees with the ATOM records:\n{exc}",
+        ) from exc
+
+    esm_lo, esm_hi = (int(x) for x in raw["esm_span"])
+    esm_sequence = full_sequence[
+        esm_lo - seqres_offset : esm_hi - seqres_offset + 1
+    ]
+    if len(esm_sequence) != esm_hi - esm_lo + 1:
+        raise ScaffoldNotVerified(
+            scaffold=raw["id"],
+            reason=(
+                f"esm_span {raw['esm_span']} does not fit inside SEQRES "
+                f"(length {len(full_sequence)}, offset {seqres_offset})"
+            ),
+        )
+
     try:
         nmap = build_numbering_map(
             residues,
@@ -160,7 +231,14 @@ def _load_one(raw: dict, root: Path) -> LoadedScaffold:
         verified=True,  # it got here, so the map asserted
         notes=raw.get("notes", ""),
     )
-    return LoadedScaffold(scaffold=scaffold, numbering=nmap)
+    return LoadedScaffold(
+        scaffold=scaffold,
+        numbering=nmap,
+        full_sequence=full_sequence,
+        esm_sequence=esm_sequence,
+        esm_span=(esm_lo, esm_hi),
+        seqres_offset=seqres_offset,
+    )
 
 
 @lru_cache(maxsize=1)

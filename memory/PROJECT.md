@@ -131,8 +131,21 @@ instead of a single scalar score.
 - **n = 5 is a direction, not a significance test.**
 - **ProteinMPNN unconditional probabilities measure designability given
   structure, not catalytic activity.** It is a proxy and must be called one.
-- **All five ESM-2 scores are negative.** The *ranking* carries the
-  information, not the sign.
+- **Four of the five ESM-2 scores are negative; R280A is positive.** The
+  *ranking* carries the information, not the sign.
+
+> **CORRECTED 2026-09-18 (D-025).** This caveat previously read "all five
+> ESM-2 scores are negative". Measured through the production scanner, the raw
+> scores are **S121E −3.833, N233K −0.948, R224Q −0.483, D186H −0.458,
+> R280A +1.419**. Four are negative; **R280A is positive** — ESM-2 considers
+> alanine more likely than arginine at 280, which is unsurprising for removing
+> a surface arginine.
+>
+> The point the caveat was making survives and is arguably stronger: these
+> five rank in the 84.6th percentile *among all 5,510 single mutants*, and
+> that ranking is the information. But "all five are negative" is false, and a
+> caveat stated wrongly is worse than no caveat — it is the kind of detail a
+> judge who reads the numbers on screen can catch.
 
 Wherever these five numbers appear — UI, deck, docs, export — these three
 caveats appear with them.

@@ -609,3 +609,82 @@ MUTANT" — ThermoPETase — and residues 121/186/280 really are E/H/A. That is
 primary-source confirmation from a structure deposition that ThermoPETase's
 three substitutions are a subset of FAST-PETase's five, which is what the
 deduplication in CURATION-NOTES.md rests on.
+
+---
+
+## D-025 — 2026-09-18 — Three planning facts corrected by running the code
+
+Phase 2 ran the models for the first time. Three statements that had been
+propagated through `CLAUDE.md`, `memory/`, and `docs/science/` turned out to
+be wrong. They are corrected in place and recorded here rather than quietly
+fixed, because two of them are things the project says out loud.
+
+### 1. "All five ESM-2 scores are negative" — FALSE
+
+The production scanner reproduced the dry run exactly (all five percentiles to
+0.1%, mean 84.6%, peak VRAM 1.36 GiB identical). It also printed the raw
+scores, which the dry run never did:
+
+```
+S121E  -3.833      N233K  -0.948      R224Q  -0.483
+D186H  -0.458      R280A  +1.419   <-- POSITIVE
+```
+
+**Four are negative. R280A is positive** — ESM-2 considers alanine more likely
+than arginine at position 280, which is unremarkable for removing a surface
+arginine.
+
+The caveat's *point* survives and is arguably strengthened: the five rank in
+the **84.6th percentile among all 5,510 single mutants**, and that ranking is
+the information, not the sign. But "all five are negative" is false, and this
+is a caveat stated aloud in the demo, in `limitations.md` and in the prior-art
+record. A caveat stated wrongly is worse than no caveat — it is exactly the
+detail a judge reading the numbers on screen can catch.
+
+`tests/test_intrinsic.py::test_r280a_is_the_one_positive_score` now pins this,
+so it cannot silently drift back.
+
+### 2. "residue_idx is index 11 of the tail" — FALSE, and it cost a debugging cycle
+
+`tied_featurize` returns 20 values and `residue_idx` is at **absolute index
+12** (`rest[6]`). `rest[11]` is `pssm_log_odds_all`.
+
+Passing the wrong tensor raises
+
+```
+RuntimeError: Index tensor must have the same number of dimensions as input tensor
+```
+
+from inside `gather_edges`, which never mentions `residue_idx` and points at
+ProteinMPNN's internals rather than at the call site. Exactly the kind of
+failure a non-coding director could not diagnose.
+
+`models/mpnn.py` now unpacks by **absolute index and asserts**: it checks the
+arity is 20 and that `residue_idx` has the same leading shape as `S`, with a
+message naming the correct index. Counting tail offsets is what went wrong, so
+the code no longer counts.
+
+### 3. "ESM-2 loads in 2.6 s; cold start is a non-issue" — FALSE
+
+Measured on this machine, `HF_HUB_OFFLINE=1`:
+
+| | |
+|---|---|
+| cold, first load after boot | **21.5 s** |
+| warm disk, three separate processes | **7.6 - 8.6 s** |
+
+**Cold start is not a non-issue.** Twenty seconds of silence on the first
+judge interaction is a demo problem, not a rounding error.
+
+**Consequence for Phase 5:** `serve.py` must warm the model **before it starts
+listening**, and `scripts/preflight.py` must do the same, so the cost is paid
+while nobody is watching. Recorded now so it is designed in rather than
+discovered on stage.
+
+---
+
+**The pattern across all three.** Each was a plausible remembered number that
+survived being written into four documents and was falsified the first time
+code ran. It is the same failure mode as the LCC-ICCG transposition and the
+D206N knockout in Phase 0, and it is why the measured numbers in this
+repository are reproduced by tests rather than quoted.

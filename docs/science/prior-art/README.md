@@ -64,12 +64,17 @@ multi-objective design instead of a single scalar, and it is why
 - **n = 5 is a direction, not a significance test.**
 - **ProteinMPNN unconditional probabilities measure designability given
   structure, not catalytic activity.** A proxy, and called one.
-- **All five ESM-2 scores are negative.** The *ranking* carries the
-  information, not the sign. ESM-2 considers all five substitutions worse than
-  wild-type, which is unsurprising: evolution did not optimise this enzyme for
-  industrial PET hydrolysis. The signal is that they rank in the 84.6th
-  percentile **among all possible substitutions at their positions**, not that
-  the model endorses them.
+- **Four of the five ESM-2 scores are negative; R280A is positive.** The
+  *ranking* carries the information, not the sign. Measured raw scores:
+  **S121E −3.833, N233K −0.948, R224Q −0.483, D186H −0.458, R280A +1.419**.
+  ESM-2 considers four of the five less likely than wild-type — unsurprising,
+  since evolution did not optimise this enzyme for industrial PET hydrolysis —
+  and prefers alanine at 280. The signal is that they rank in the 84.6th
+  percentile **among all 5,510 single mutants**, not that the model endorses
+  them.
+
+  This caveat previously read "all five are negative". It was corrected when
+  the production scanner reproduced the dry run and printed the signs (D-025).
 
 **These numbers are global percentiles.** The gate's primary statistic is a
 **within-position** percentile, whose null is 50 by construction. The two are

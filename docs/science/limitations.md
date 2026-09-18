@@ -80,14 +80,19 @@ n = 5 (FAST-PETase substitutions)
 - **n = 5 is a direction, not a significance test.**
 - **ProteinMPNN unconditional probabilities measure designability given
   structure, not catalytic activity.**
-- **All five ESM-2 scores are negative.** The *ranking* carries the information,
-  not the sign.
+- **Four of the five ESM-2 scores are negative; R280A is positive.** The
+  *ranking* carries the information, not the sign.
 
-The third is the least intuitive and the most important. ESM-2 thinks all five
-FAST-PETase substitutions are *worse* than wild-type — which is unsurprising,
-since evolution did not optimise this enzyme for industrial PET hydrolysis. The
-useful signal is that these five rank in the 84.6th percentile **among all
-possible substitutions**, not that the model endorses them.
+The third is the least intuitive and the most important, and it was **stated
+wrongly until it was measured** (D-025). The raw scores are **S121E −3.833,
+N233K −0.948, R224Q −0.483, D186H −0.458, R280A +1.419**: four negative, one
+positive. ESM-2 thinks four of the five are *less likely* than wild-type —
+unsurprising, since evolution did not optimise this enzyme for industrial PET
+hydrolysis — while it actively prefers alanine at 280.
+
+The useful signal is that these five rank in the **84.6th percentile among all
+5,510 single mutants**, not that the model endorses them. That is the claim;
+the sign is not.
 
 The gate, on the frozen benchmark with negatives, is what carries the actual
 statistical claim. The dry run motivated the design; it does not support it.
