@@ -439,3 +439,79 @@ uncontrolled); a two-sided test (the hypothesis was directional before the data
 existed); choosing the better of the two objectives post hoc (inflates the
 false-positive rate, and "we tried both and took the better one" is not a
 defensible sentence).
+
+---
+
+## D-020 — 2026-09-18 — Three typefaces: Source Serif 4, IBM Plex Sans, IBM Plex Mono
+
+**Decision.** Resolves Q-006.
+
+| Face | Job | Licence |
+|---|---|---|
+| **Source Serif 4** | editorial serif, headings | SIL OFL 1.1 |
+| **IBM Plex Sans** | workhorse sans, UI | SIL OFL 1.1 |
+| **IBM Plex Mono** | true mono, sequences and hashes | SIL OFL 1.1 |
+
+Self-hosted `.woff2` files in `web/vendor/fonts/`, fetched by
+`scripts/fetch_vendor.py`, each with its OFL text bundled beside it, all pinned
+by `sha256` in `web/vendor/MANIFEST.json`.
+
+**Rationale.** All three are OFL 1.1, so bundling and redistribution are
+unambiguous — which matters for a project whose pitch is verifiable
+provenance. IBM Plex Sans is a genuine workhorse with enough character to be
+clearly **not Inter and not Geist**, the two faces that read as generated. Its
+mono sibling gives a coherent UI while supplying **tabular numerals**, which
+are functional here: sha256 hashes and amino-acid sequences need character
+alignment, and proportional numerals in a data table are themselves a tell.
+Source Serif 4 supplies the editorial contrast that makes the interface read as
+designed rather than emitted, and it stays legible on a weak projector.
+
+**Alternatives rejected.** One family throughout, Plex Serif/Sans/Mono
+(coherent but forfeits the deliberate contrast, which is the whole point);
+Inter or Geist (the specific tell being avoided); a single generic sans
+everywhere (the strongest tell of all); Google Fonts by link (a network
+dependency that fails offline); system fonts only (safe, and the fallback, but
+it forfeits the signal).
+
+---
+
+## D-021 — 2026-09-18 — The shell has no network; asset fetching is Kartik's step
+
+**Decision.** Phase 0 step 6 ships as **two committed scripts he runs**,
+`scripts/fetch_structures.py` and `scripts/fetch_vendor.py`, rather than as
+files the agent downloads. Tracked as Q-008.
+
+**Rationale.** Discovered by testing, not assumed: **DNS does not resolve from
+this machine's shell**, inside the sandbox or outside it. `curl` returns
+`Could not resolve host` for both `files.rcsb.org` and
+`cdn.jsdelivr.net`. Only the harness's own web tools have network, and those
+return model-summarised markdown rather than raw bytes, which is useless for
+`.woff2` and `.pdb` files and unsafe for a JavaScript bundle.
+
+Anything requiring a human at a keyboard is his; this now is. Because he cannot
+debug, both scripts are built to be safe in his hands: idempotent, they never
+overwrite a file whose hash differs, they pin what they fetched into a
+manifest, they resolve versions from the registry at run time rather than
+trusting a hardcoded version that might 404, and they exit `0` or print a
+**numbered problem list** — never a stack trace.
+
+`fetch_structures.py` additionally **reports what actually arrived** — title,
+method, resolution, chains, resolved CA per chain, author numbering range,
+internal gaps — and flags a title that does not match expectation. A PDB ID
+taken from a paper can be wrong, and an unverified numbering map yields
+plausible garbage rather than an error (D-005), so the script states what it
+got instead of assuming.
+
+**Consequence.** Phases 1-4 are **not blocked**: IsPETase and its structure are
+already in the repository, and that is sufficient for a green spine and for the
+gate. Unfetched, the losses are the 3D viewer (already bottom of the cut list,
+SVG sequence track is the fallback), the three-face typography (falls back to
+the local stack), and every scaffold beyond IsPETase — which would leave the
+three LCC benchmark entries permanently ineligible.
+
+**Alternatives rejected.** Fetching via the harness's web tools (returns
+summarised markdown, not bytes); vendoring assets from memory or reconstructing
+a licence text by hand (we ship nothing we do not own, and a hand-typed licence
+is not a licence); hardcoding version pins the agent cannot verify (a pin that
+404s is worse than no pin for someone who cannot debug it); deferring to the
+venue (this is precisely the step that cannot be deferred).

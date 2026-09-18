@@ -88,22 +88,55 @@ already said after everything is final.
 
 ---
 
-## Q-006 — [agent] Typeface selection
+## Q-006 — RESOLVED, see D-020
 
-**Question.** Which three faces — editorial serif for headings, workhorse sans
-for UI, true mono for sequences and hashes?
+Typefaces selected: **Source Serif 4** (editorial serif, headings),
+**IBM Plex Sans** (workhorse sans, UI), **IBM Plex Mono** (true mono,
+sequences and hashes). All SIL OFL 1.1. Recorded in `NOTICE` and
+`web/vendor/LICENSES.md`. **The files still need downloading — see Q-008.**
 
-**Why it matters.** The three-face pairing is the main reason the mockups read
-as human-made rather than generated, and one generic sans everywhere is the
-single strongest AI tell. Constraint from D-012: self-hosted files under
-verifiable redistributable licences.
+---
 
-**Resolution.** Chosen and vendored during Phase 0 step 6, while internet is
-available. Recorded in `NOTICE` and `DECISIONS.md` when done.
+## Q-008 — [Kartik] Run the two asset-fetch commands while you have internet
 
-**Default if unresolved.** Fall back to the local stack in
-`concept-note.html` (`"Segoe UI", "Helvetica Neue", Arial, sans-serif`), which
-is legible and safe but forfeits the typographic signal.
+**Question.** Nothing — this is a task, not a question. Two commands need
+running on a machine with internet.
+
+```powershell
+.venv\Scripts\python.exe scripts\fetch_structures.py
+.venv\Scripts\python.exe scripts\fetch_vendor.py
+```
+
+**Why it matters.** This machine's **shell has no outbound network** — DNS does
+not resolve from it, inside or outside the sandbox — so the agent cannot
+perform these downloads itself. Everything else in Phase 0 is done.
+
+**This is the one step that cannot be deferred to the venue.** It fetches the
+3Dmol viewer, the three typefaces with their licence texts, and the PDB
+structures for the planned scaffolds. After this the app never touches the
+network again.
+
+**What to expect.** Each script prints what it got, records a `sha256` for
+every file, and writes a manifest that pins those bytes. Both are safe to
+re-run and neither overwrites an existing file whose hash differs. Both exit
+`0`, or print a **numbered problem list** and exit `1`.
+
+**Report the problem list verbatim if either exits 1. Do not retry blindly and
+do not substitute a different PDB ID** — a wrong structure produces
+plausible-looking garbage rather than an error.
+
+**Default if unrun.** IsPETase alone is enough for a green spine and for the
+gate, so Phases 1-4 are not blocked. What is lost: the 3D viewer (already on
+the cut list, the SVG sequence track is its fallback), the three-face
+typography (falls back to the local `Segoe UI` stack, legible but it forfeits
+the signal), and every scaffold beyond IsPETase — which would strand the LCC
+benchmark entries as permanently ineligible.
+
+**Verify afterwards**, offline:
+
+```powershell
+.venv\Scripts\python.exe scripts\fetch_vendor.py --verify
+```
 
 ---
 

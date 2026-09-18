@@ -42,14 +42,41 @@ ProteinMPNN
               WebGL", Bioinformatics 31(8):1322-1324 (2015).
   Vendored rather than loaded from a CDN: the venue must not need wifi.
 
-Fonts
+Fonts — three faces, each with a job
   Path        web/vendor/fonts/
-  Status      PENDING — selected and vendored in Phase 0 step 6.
-  Constraint  Self-hosted files only, no web-font fetch. Every face must be
-              SIL Open Font License 1.1, Apache-2.0, or equivalently
-              redistributable. Each face and its licence file is listed here
-              once vendored; a face whose licence cannot be verified is not
-              shipped.
+  Fetched by  scripts/fetch_vendor.py (run while internet is available)
+  Pinned in   web/vendor/MANIFEST.json — resolved version, sha256, byte length
+              per file. Re-running the fetch verifies against that manifest and
+              refuses to swap a file for different bytes.
+
+  Source Serif 4        editorial serif, headings
+    Licence   SIL Open Font License 1.1 — text at fonts/OFL-source-serif-4.txt
+    Upstream  https://github.com/adobe-fonts/source-serif
+    Weights   400, 600
+
+  IBM Plex Sans         workhorse sans, UI
+    Licence   SIL Open Font License 1.1 — text at fonts/OFL-ibm-plex-sans.txt
+    Upstream  https://github.com/IBM/plex
+    Weights   400, 500, 600
+
+  IBM Plex Mono         true mono, sequences and hashes
+    Licence   SIL Open Font License 1.1 — text at fonts/OFL-ibm-plex-mono.txt
+    Upstream  https://github.com/IBM/plex
+    Weights   400, 500
+
+  Distributed via the @fontsource packages on jsDelivr, which repackage the
+  upstream fonts under the same OFL 1.1 with predictable file paths.
+
+  Self-hosted files only; no web-font service is contacted at run time, so
+  nothing here can fail offline. Every face is SIL OFL 1.1 and its licence
+  text is bundled alongside it. A face whose licence file cannot be fetched
+  is not shipped — see scripts/fetch_vendor.py, which treats a missing
+  licence as a problem rather than a warning.
+
+  Three distinct faces rather than one family throughout: a single generic
+  sans everywhere is the strongest visual tell of a machine-generated
+  interface, and it is the specific thing this project avoids. Inter and
+  Geist are deliberately not used.
 
 
 -------------------------------------------------------------------------
