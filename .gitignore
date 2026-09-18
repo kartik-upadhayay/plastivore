@@ -1,0 +1,31 @@
+# --- Environment (never committed; rebuilt only from requirements.lock.txt) ---
+.venv/
+*.egg-info/
+__pycache__/
+*.py[cod]
+*.so
+
+# --- Runtime scratch (all regenerable; see docs/architecture/03-live-cached-boundary.md) ---
+var/
+
+# --- Vendored third-party history ---
+# ProteinMPNN is vendored as a plain directory, NOT a submodule (venue liability).
+# Its upstream .git is removed at vendoring time; the pin is recorded in NOTICE.
+ProteinMPNN/.git/
+ProteinMPNN/**/__pycache__/
+
+# --- Superseded dry-run output (the reference .npz lives in tests/fixtures/) ---
+mpnn_out/
+
+# --- OS / editor noise ---
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# --- Never commit model weights fetched from the network at runtime ---
+# ESM-2 650M lives in the HuggingFace cache; scripts/preflight.py asserts it is present.
+*.safetensors
+!ProteinMPNN/**/*.pt

@@ -1,0 +1,110 @@
+PLASTIVORE — THIRD-PARTY NOTICES
+================================
+
+PLASTIVORE itself is MIT licensed; see LICENSE.
+
+This file is the complete inventory of everything PLASTIVORE bundles,
+vendors, or loads at runtime, with the exact version or pin used. It is
+maintained by hand and checked during Phase 8 hardening.
+
+Rule of the project: we ship nothing we do not own or have not licensed.
+That rule covers imagery as well as code — all visual assets are either
+rendered by us from public-domain PDB coordinates or drawn by us as SVG.
+No stock photography, no scraped images.
+
+
+-------------------------------------------------------------------------
+VENDORED SOURCE (present in this repository)
+-------------------------------------------------------------------------
+
+ProteinMPNN
+  Path        ProteinMPNN/
+  Upstream    https://github.com/dauparas/ProteinMPNN
+  Pin         commit 8907e6671bfbfc92303b5f79c4b5e6ce47cdef57
+  Licence     MIT — full text at ProteinMPNN/LICENSE
+  Citation    Dauparas J. et al., "Robust deep learning-based protein
+              sequence design using ProteinMPNN", Science 378:49-56 (2022).
+  Vendored as a plain directory rather than a git submodule: a submodule
+  needs network access or a populated .git to restore, which is a liability
+  at a venue. The upstream .git directory is deliberately not included.
+  Excluded from the vendored copy: .git/, training/, colab_notebooks/,
+  examples/, inputs/, outputs/, __pycache__/. Inference needs none of them.
+  Included: protein_mpnn_run.py, protein_mpnn_utils.py, helper_scripts/,
+  and the vanilla_/soluble_/ca_model_weights checkpoints, so that the
+  project runs with no network.
+  Checkpoint actually used for scoring: vanilla_model_weights/v_48_020.pt
+
+3Dmol.js
+  Path        web/vendor/3Dmol-min.js
+  Upstream    https://3dmol.csb.pitt.edu/
+  Licence     BSD 3-Clause — full text at web/vendor/LICENSES.md
+  Citation    Rego N. & Koes D., "3Dmol.js: molecular visualization with
+              WebGL", Bioinformatics 31(8):1322-1324 (2015).
+  Vendored rather than loaded from a CDN: the venue must not need wifi.
+
+Fonts
+  Path        web/vendor/fonts/
+  Status      PENDING — selected and vendored in Phase 0 step 6.
+  Constraint  Self-hosted files only, no web-font fetch. Every face must be
+              SIL Open Font License 1.1, Apache-2.0, or equivalently
+              redistributable. Each face and its licence file is listed here
+              once vendored; a face whose licence cannot be verified is not
+              shipped.
+
+
+-------------------------------------------------------------------------
+MODEL WEIGHTS LOADED AT RUNTIME (not in this repository)
+-------------------------------------------------------------------------
+
+ESM-2 650M — facebook/esm2_t33_650M_UR50D
+  Source      HuggingFace Hub, read from the local cache with
+              HF_HUB_OFFLINE=1 and local_files_only=True.
+  Licence     MIT
+  Citation    Lin Z. et al., "Evolutionary-scale prediction of atomic-level
+              protein structure with a language model", Science 379:1123-1130
+              (2023).
+  Not committed: ~2.6 GB of weights do not belong in a git repository.
+  scripts/preflight.py asserts the cache is populated and fails loudly with
+  the expected path if it is not. PLASTIVORE never silently reaches the
+  network for weights.
+
+
+-------------------------------------------------------------------------
+PYTHON DEPENDENCIES
+-------------------------------------------------------------------------
+
+Exact resolved versions are pinned in requirements.lock.txt.
+
+  torch 2.14.0+cu130        BSD 3-Clause
+  transformers 5.17.0       Apache-2.0
+  numpy 2.5.3               BSD 3-Clause
+  huggingface_hub           Apache-2.0
+  safetensors, tokenizers   Apache-2.0
+  typer, rich               MIT
+  httpx, anyio, h11         BSD 3-Clause / MIT
+  jinja2                    BSD 3-Clause
+  tqdm                      MPL-2.0 / MIT
+  pyyaml                    MIT
+
+The HTTP layer is Python's standard-library http.server. No web framework
+is installed, so none is listed here.
+
+
+-------------------------------------------------------------------------
+SCIENTIFIC DATA
+-------------------------------------------------------------------------
+
+Experimentally determined structures — RCSB Protein Data Bank
+  Path        data/structures/*.pdb
+  Terms       PDB coordinate data is released into the public domain (CC0 1.0).
+  Per-structure PDB ID, deposition citation and file sha256 are recorded in
+  data/scaffolds/library.json, not here.
+  PLASTIVORE uses experimentally solved structures only. No structure
+  prediction is performed anywhere in the pipeline.
+
+Benchmark of known variants
+  Path        data/benchmark/known_variants.v1.jsonl
+  Content     Mutations and measured effect directions transcribed from the
+              peer-reviewed literature. Each entry carries its own source DOI.
+  Facts are not copyrightable; no figure, table image, or prose is reproduced.
+  Curation rules are in docs/science/benchmark-protocol.md.

@@ -1,0 +1,390 @@
+# DECISIONS
+
+**Append-only.** Newest at the bottom. One entry per decision: date, decision,
+rationale, alternatives rejected. Append when the decision is made, not later.
+
+Never edit or delete an entry. If a decision is reversed, append the reversal
+with a pointer back to the entry it supersedes. The value of this file is that
+it records what was believed at the time, including where that turned out to be
+wrong.
+
+Entries D-001 to D-013 were settled during planning and are recorded here on
+the date the repository was created. They are **not open for
+re-litigation** — a later session that wants to revisit one must append a
+reversal with new evidence, not quietly do something different.
+
+---
+
+## D-001 — 2026-09-18 — Enzymatic depolymerisation of textile PET as the project
+
+**Decision.** Build an AI enzyme-design engine for non-recyclable textile
+waste, themed Net Zero AI Architecture, rather than a dashboard, a
+classification model, or a logistics optimiser.
+
+**Rationale.** The director's background is computational biology. The science
+can be defended live under cross-examination in a way competing teams cannot
+match. Choosing a project that leans on the one durable advantage is worth more
+than choosing a project that is easier to build.
+
+**Alternatives rejected.** Waste-sorting computer vision (crowded, and the
+advantage evaporates); a carbon-accounting dashboard (no defensible technical
+core); a logistics optimiser for Panipat collection (real, but the judge cannot
+tell a good model from a bad one).
+
+---
+
+## D-002 — 2026-09-18 — The validation gate is the centrepiece, not a feature
+
+**Decision.** The pipeline must demonstrably enrich for known beneficial
+mutations above a random-mutant baseline **before any novel prediction is
+displayed**. The gate is shown live during the demo, **including if it fails**.
+It is enforced as an API invariant: `POST /api/design` returns 409 without a
+valid current gate token.
+
+**Rationale.** Every team at a hackathon will claim their model works. Almost
+none will show a falsifiable test of that claim, run live, with the possibility
+of failing. This is the single largest differentiator available and it costs
+only rigour. Enforcing it in the API rather than the UI means a late cosmetic
+edit cannot remove it.
+
+**Alternatives rejected.** Reporting validation as a static slide (unfalsifiable
+and reads as marketing); running the gate but hiding a failure (a collapse on
+stage if a judge asks the obvious question, and dishonest); making the gate a
+UI convention rather than an invariant (one careless edit removes it).
+
+---
+
+## D-003 — 2026-09-18 — Layer A / Layer B, enforced rather than conventional
+
+**Decision.** Layer A is any tensor that is a pure function of *(sequence,
+structure, model weights, model parameters)* and nothing else; it may be cached.
+Layer B is everything downstream of any judge-adjustable input; it is
+**recomputed every request and never cached or memoised.**
+`CacheStore.put()` and the `@cached` decorator inspect bound arguments and raise
+`CachePollutionError` if a `FeedstockSpec` or any feedstock field name appears.
+
+**Rationale.** The central claim to judges is that the software is live, not
+hardcoded. Caching a model's forward pass over a fixed sequence is engineering;
+caching an answer to a judge's question is fraud. The distinction is only
+credible if a mechanism enforces it, because under time pressure a convention
+will be broken by accident.
+
+The absence of memoisation on the Layer B path is deliberate and must not be
+"optimised": set crystallinity to 42, then back to 30, and `layer_b_ms` differs
+slightly. **That jitter is evidence.**
+
+**Alternatives rejected.** Caching Layer B for responsiveness (destroys the
+central claim); documenting the boundary without enforcing it (a convention
+under deadline pressure is not a boundary); caching keyed on the full request
+including feedstock (indistinguishable from hardcoding to an observer).
+
+---
+
+## D-004 — 2026-09-18 — ProteinMPNN in-process, not via the CLI runner
+
+**Decision.** Call ProteinMPNN in-process, importing `protein_mpnn_utils`
+directly. Keep `mode="unconditional"` as the default.
+
+**Rationale.** `protein_mpnn_run.py` has a Windows path bug
+(`file_path.rfind("/")` returns minus one), and running in-process avoids the
+runner entirely rather than patching it. Measured: forward pass in **0.573 s**,
+and output **bit-identical** to the cached CLI `.npz` (max abs delta = 0.0).
+Because the pass is sub-second, structure scoring can run live per request.
+Keeping `unconditional` as default means the measured planning numbers reproduce
+exactly.
+
+**Alternatives rejected.** Patching the vendored runner (more surface area,
+still shells out per request); shelling out to the CLI (slow, fragile on
+Windows paths, harder to instrument for progress); conditional probabilities as
+default (changes the measured numbers and is on the cut list anyway).
+
+---
+
+## D-005 — 2026-09-18 — Parse residue numbering from the PDB; never align to UniProt
+
+**Decision.** Build a per-scaffold numbering map by parsing author residue
+numbers directly from the PDB. `build_numbering_map()` **raises
+`NumberingMismatch` listing every disagreeing position.** Never align to the
+UniProt record to infer the mapping.
+
+**Rationale.** Literature mutations are given in PDB author numbering. 6EQE
+chain A runs 29-293 and carries a C-terminal LEH tag remnant, so it is not a
+contiguous window of the UniProt sequence; a naive alignment silently yields
+**10.6% identity** and plausible-looking garbage. An off-by-one in the numbering
+map would put mutations at the wrong residues and quietly invalidate every
+result, including the gate. This is the highest-consequence silent failure in
+the project, so it fails loudly instead.
+
+**Alternatives rejected.** Global or local sequence alignment to UniProt
+(measured to produce garbage here); a single global `author_offset` constant
+(correct for 6EQE by coincidence, wrong in general — `author_offset = 0` for
+6EQE must not be generalised); trusting the literature numbering without
+asserting it against the structure.
+
+---
+
+## D-006 — 2026-09-18 — Pareto front, not a scalar score
+
+**Decision.** Rank candidates by non-dominated sort across objectives and let
+the user pick the operating point. Compute the front **over the intersection of
+positions where all selected objectives are defined**, and **report how many
+candidates were dropped for lack of structural coverage.**
+
+**Rationale.** A weighted scalar imposes our weighting on the judge and hides
+the trade-off, which is the interesting part. Front-plus-knee shows the
+trade-off and hands the choice over. The intersection rule matters because
+ESM-2 covers 290 positions of IsPETase while ProteinMPNN covers only the 265
+resolved ones; silently mixing coverage would compare candidates scored on
+different numbers of axes.
+
+**Alternatives rejected.** A single weighted score (hides the trade-off, and the
+weights are indefensible); imputing missing objectives (invents data); dropping
+unresolved positions without reporting the count (silent data loss).
+
+---
+
+## D-007 — 2026-09-18 — Stability is a proxy in arbitrary units, never kcal/mol
+
+**Decision.** `score/stability.py` is a burial-weighted, structure-conditioned
+log-likelihood with biophysical penalties. Labelled **`stability proxy
+(a.u.)`** everywhere. **Never printed as kcal/mol.** Its only quantitative
+claim is its sign-agreement rate on the benchmark.
+
+**Rationale.** The number is not a free energy and we have no force field. The
+mockups' `Stability ΔΔG (kcal/mol)` label was placeholder text. Presenting a
+log-likelihood as a ddG invites "which force field?", which is the question that
+loses the room to anyone who knows the field. Sign-agreement against published
+effect directions is a claim we can actually support.
+
+**Alternatives rejected.** Calibrating the proxy to a ddG scale (no calibration
+set of sufficient size, and it would manufacture false precision); installing
+FoldX or Rosetta (licensing, install weight, venue risk, and not needed);
+dropping stability as an objective (the concept note commits to it).
+
+---
+
+## D-008 — 2026-09-18 — Hard-veto catalytic triad mutations; flag the first shell
+
+**Decision.** `score/active_site.py` **hard-vetoes** mutations at the catalytic
+triad and **shows the count** ("3 candidates vetoed: catalytic residue"). First
+shell (under 6 A) is **flagged and penalised, not vetoed.**
+
+**Rationale.** A triad mutation abolishes activity; proposing one is a
+credibility-ending error in front of anyone who knows serine hydrolases.
+Displaying the veto count turns a hidden filter into visible evidence of domain
+knowledge. The first shell is where real activity gains often come from, so
+vetoing it would remove exactly the interesting designs.
+
+**Alternatives rejected.** Penalising the triad heavily instead of vetoing (a
+large enough gain on another axis could still surface it); vetoing the whole
+first shell (removes the designs that matter); applying the filter silently
+(loses the demonstration of domain knowledge).
+
+---
+
+## D-009 — 2026-09-18 — Standard-library http.server, not FastAPI
+
+**Decision.** `http.server.ThreadingHTTPServer`. One global
+`threading.Semaphore(1)` serialises GPU access. SSE is `wfile.write(); flush()`.
+A `JobRegistry` keeps a ring buffer of recent events so a reconnect can replay
+via `Last-Event-ID`.
+
+**Rationale.** FastAPI was **verified to work** on Python 3.14
+(`pydantic-core 2.49.0` ships `cp314-win_amd64`), so this is a choice, not a
+limitation. Two reasons. First, zero install means nothing to fail at the venue.
+Second, a blocking 7 s GPU scan inside `async def` freezes the very SSE stream
+it is trying to emit; getting threadpool offload and progress queueing exactly
+right is precisely the subtle bug a non-coding director cannot debug. With
+threads, long work in a handler is simply fine.
+
+**Alternatives rejected.** FastAPI plus uvicorn (async footgun around blocking
+GPU work, plus an install); Flask (still an install, still needs a WSGI server
+for SSE); serving a static bundle with no server (kills live recompute, which
+is the whole point).
+
+---
+
+## D-010 — 2026-09-18 — Vanilla ES modules, zero build step
+
+**Decision.** `web/` is hand-written ES modules with no bundler, no transpiler
+and no `dist/`. `fmt.js` is the **only** number formatter. Node stays available
+for an *optional* pre-venue minify, nothing more.
+
+**Rationale.** A `dist/` that must be rebuilt after any last-minute copy change
+is a liability against the "no build step at the venue" requirement. The app is
+one page with seven panels and one state object; it does not need a framework.
+A single formatter module is how interval-only rendering stays enforceable
+rather than aspirational.
+
+**Alternatives rejected.** React or Vue with Vite (build step, node_modules at
+the venue, and no benefit at this size); a CDN-loaded framework (venue wifi is
+not a dependency); Tailwind (a build step, and it fights the deliberate
+typographic direction).
+
+---
+
+## D-011 — 2026-09-18 — Light editorial visual direction (mockup #4), dark rejected
+
+**Decision.** Build mockup #4: light editorial surfaces, deep-green accent,
+**persistent left sidebar** (`New design / Results / Validation / Impact /
+Library`). Merged in from the other mockups: **numbered panel headers**
+(`01 FEEDSTOCK SPEC`, `02 DESIGN PIPELINE`) matching the concept note's
+`<span class="num">` motif, and the **live pipeline-stage strip** with a spinner
+on the running stage. Design tokens are reused exactly from
+`concept-note.html`, plus `--fail #8a1212` and a mono stack.
+
+**Rationale.** The sidebar is the highest-value element in any of the mockups:
+when a judge interrupts with "how do you know this works?", that is one click
+rather than a scroll. The light treatment keeps visual continuity with the
+submitted PDF, which the judges already have in hand.
+
+**Alternatives rejected.** The dark treatment — muddy on a weak projector,
+breaks continuity with the submitted concept note, and reads as the generic AI
+dashboard every other team will have.
+
+---
+
+## D-012 — 2026-09-18 — Ship nothing we do not own
+
+**Decision.** All imagery is either rendered by us from public-domain PDB
+coordinates or drawn by us as SVG. **No stock photography.** The textile
+photography in the mockups is of unknown origin, possibly scraped, and is not
+used. Fonts are **self-hosted files** under verifiable redistributable licences,
+never fetched from a web-font service. Every bundled component is listed in
+`NOTICE` with its licence and pin.
+
+**Rationale.** An asset-provenance question from a judge is cheap to ask and
+fatal to answer badly, particularly for a project whose entire pitch is
+verifiable provenance. Self-hosting fonts also removes a network dependency at
+the venue.
+
+**Alternatives rejected.** Keeping the mockup photography with attribution
+"to be confirmed" (unverifiable origin); Google Fonts by link (network
+dependency, and it fails offline); generative imagery (indefensible provenance
+and it reads as AI-generated, which is the specific thing being avoided).
+
+---
+
+## D-013 — 2026-09-18 — Phase 0 ordering is load-bearing; freeze before any scorer exists
+
+**Decision.** The benchmark protocol is written and committed **before any data
+exists**; the benchmark data is curated and committed **before any file under
+`src/plastivore/score/` or `validation/enrichment.py` exists**; that commit is
+tagged `benchmark-frozen-v1`.
+
+**Rationale.** The gate's credibility rests on the benchmark not having been
+tuned to pass. That is only provable if the repository history shows the
+benchmark fixed before the scoring code existed, which requires git to be
+initialised first and the commits to be made in this order. Done in the wrong
+order, everything lands in one commit and the proof evaporates.
+
+**Alternatives rejected.** Curating the benchmark first and initialising git
+afterwards (no provable ordering); asserting the freeze in prose (unfalsifiable,
+and prose is exactly what a sceptical judge discounts).
+
+---
+
+## D-014 — 2026-09-18 — Local git now; GitHub push deferred until after final
+
+**Decision.** `git init` locally at Phase 0 with **no remote configured**.
+Whether and when to push to GitHub is a separate decision, deliberately
+deferred until the build is final.
+
+**Rationale.** Raised by the director: pushing to a public host before the work
+is stable is premature. Agreed, and the two concerns are separable —
+`git init` is entirely local and touches no network, while the reason git is
+needed *now* is that the freeze proof **is** a git command
+(`git log --diff-filter=A`) run offline on the laptop. Local history gives the
+proof; the remote gives nothing until the end.
+
+**Alternatives rejected.** Deferring `git init` along with the push (destroys
+the freeze proof, which is on the never-cut list); initialising with a remote
+now (publishes an unstable tree and invites a stale public copy).
+
+---
+
+## D-015 — 2026-09-18 — Freeze proof keyed on file hash and commit date, never a commit hash
+
+**Decision.** `data/benchmark/known_variants.v1.jsonl.meta.json` records the
+file's **sha256**, its entry count, and the **date** of the commit that first
+added it. It does **not** record a commit hash, and no artefact depends on one.
+
+**Rationale.** The proof needs to establish two things: the file has not changed
+(sha256) and it existed before the scoring code (commit ordering and date). A
+commit hash would add nothing and would create a brittle coupling: any future
+history rewrite — for instance correcting the author identity before the demo —
+would invalidate recorded hashes and make the freeze artefacts look tampered
+with. Keying on content hash plus date keeps the proof robust to that.
+
+**Alternatives rejected.** Recording the commit hash in `.meta.json`
+(brittle under any rewrite, and adds no evidential value); signing the commit
+(needs key management the director cannot troubleshoot at a venue).
+
+---
+
+## D-016 — 2026-09-18 — Vendor ProteinMPNN trimmed; commit its weights
+
+**Decision.** Vendor `ProteinMPNN/` as a plain directory with upstream `.git`
+removed. **Excluded:** `.git/` (85 MiB), `training/` (20 MiB),
+`colab_notebooks/`, `examples/`, `inputs/`, `outputs/`, `__pycache__/`.
+**Included:** `protein_mpnn_run.py`, `protein_mpnn_utils.py`,
+`helper_scripts/`, `LICENSE`, `README.md`, and all three checkpoint
+directories (`vanilla_`, `soluble_`, `ca_model_weights`, about 71 MiB).
+The pin `8907e6671bfbfc92303b5f79c4b5e6ce47cdef57` is recorded in `NOTICE`.
+
+**Rationale.** A submodule needs network or a populated `.git` to restore, which
+is a venue liability, so the pin is recorded in prose instead. Nothing under
+`training/` is used at inference. The checkpoints are committed rather than
+gitignored because they are already downloaded, they are small enough for git,
+and "venue wifi is not a dependency" means a working tree that cannot be
+reconstituted offline is not acceptable. `ca_model_weights` is kept as a genuine
+fallback for structures missing backbone atoms.
+
+**Alternatives rejected.** Git submodule (restore needs network); keeping the
+full clone including `.git` (85 MiB of upstream history with no purpose);
+gitignoring the checkpoints (breaks offline reconstitution, and the vendored
+directory would no longer be coherent with its own LICENSE).
+
+---
+
+## D-017 — 2026-09-18 — The reference .npz becomes a permanent test fixture
+
+**Decision.** `mpnn_out/unconditional_probs_only/6eqe.npz` (27 KiB) moves to
+`tests/fixtures/mpnn/6eqe_unconditional.npz` and is committed.
+`mpnn_out/` is gitignored. `tests/test_mpnn_parity.py` asserts the in-process
+path reproduces it.
+
+**Rationale.** The file's job changed. As dry-run output it was a result; as a
+committed fixture it is the permanent proof that refactoring the model call
+never silently changed the numbers. Bit-identity was measured once
+(max abs delta = 0.0) and that measurement is worthless unless something keeps
+re-checking it.
+
+**Alternatives rejected.** Leaving it in `mpnn_out/` (reads as scratch output
+and would eventually be deleted); regenerating it in the test (a test that
+generates its own expected value proves nothing).
+
+---
+
+## D-018 — 2026-09-18 — Repo-local git identity, placeholder email
+
+**Decision.** Set `user.name` and `user.email` **repo-locally** to
+`Kartik` / `kartik@plastivore.local`, leaving the machine's global git config
+untouched. The LICENSE copyright line reads
+`Copyright (c) 2026 Kartik — Team Argus`.
+
+**Rationale.** The machine's global identity is a different person's name and
+email, which would have authored every commit including the benchmark-freeze
+commit a judge inspects with `git log`. Setting it repo-locally fixes the
+attribution without changing the director's global configuration. A placeholder
+email keeps a real address out of history that may later be published; the
+institute address is excluded deliberately under the no-institute-name
+constraint. By D-015 nothing depends on commit hashes, so this is changeable
+later at no cost.
+
+**Open.** Whether the copyright line should carry a full legal name rather than
+`Kartik` — tracked in `OPEN-QUESTIONS.md`.
+
+**Alternatives rejected.** Using the global identity (misattributes the work and
+breaks the his-name-only constraint); changing the global config (not ours to
+change); using the institute email (violates the no-institute-name constraint).
