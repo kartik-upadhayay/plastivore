@@ -1,0 +1,75 @@
+{
+  "benchmark_file": "data/benchmark/known_variants.v1.jsonl",
+  "benchmark_version": "v1",
+  "by_label": {
+    "beneficial": 17,
+    "deleterious": 11,
+    "neutral": 1
+  },
+  "by_scaffold": {
+    "ispetase_wt": 26,
+    "lcc_wt": 3
+  },
+  "byte_length": 21781,
+  "criterion": "data/gate_criterion.json",
+  "curation_notes": "data/benchmark/CURATION-NOTES.md",
+  "distinct_source_dois": [
+    "10.1021/acscatal.0c05126",
+    "10.1038/s41467-018-02881-1",
+    "10.1038/s41586-020-2149-4",
+    "10.1038/s41586-022-04599-z"
+  ],
+  "eligible_for_primary_test": 14,
+  "eligible_mutations": [
+    "S121E",
+    "D186H",
+    "R224Q",
+    "N233K",
+    "R280A",
+    "T140D",
+    "S214H",
+    "I168R",
+    "W159H",
+    "S188Q",
+    "A180I",
+    "G165A",
+    "Q119Y",
+    "L117F"
+  ],
+  "entry_count": 29,
+  "epistatic_sets": 3,
+  "freeze_ordering": {
+    "benchmark_first_commit_date": "2026-09-18",
+    "commit_hash_rationale": "D-015. A recorded hash adds no evidential value and would break under any future history rewrite, making these artefacts look tampered with. Content hash plus ancestry is robust to that.",
+    "commit_hash_recorded": false,
+    "criterion_first_commit_date": "2026-09-18",
+    "criterion_is_ancestor_of_benchmark": true,
+    "dates_alone_prove_nothing": "Every Phase 0 commit shares one date. Ordering is proven by commit ancestry, below, not by these dates.",
+    "protocol_first_commit_date": "2026-09-18",
+    "protocol_is_ancestor_of_benchmark": true,
+    "scorer_paths_present_at_freeze_tag": []
+  },
+  "negatives_and_neutral_ispetase": 12,
+  "never_edit": "v1 is never edited. A change of data, method or threshold requires v2 with a new protocol and tag, recorded in memory/DECISIONS.md, with both results reported.",
+  "protocol": "docs/science/benchmark-protocol.md",
+  "sha256": "d6ea8defbd6fe6026430cb6e32cddacf3171753b280ee15803c6ada999c2d781",
+  "tag": "benchmark-frozen-v1",
+  "verify_commands": [
+    "# 1. the benchmark file has not changed since it was frozen",
+    "python scripts/freeze_benchmark.py --verify",
+    "",
+    "# 2. the protocol and the pass criterion were committed BEFORE the data",
+    "git log --diff-filter=A --format='%ad %s' --date=short -- docs/science/benchmark-protocol.md",
+    "git log --diff-filter=A --format='%ad %s' --date=short -- data/gate_criterion.json",
+    "git log --diff-filter=A --format='%ad %s' --date=short -- data/benchmark/known_variants.v1.jsonl",
+    "",
+    "# 3. ancestry, which is what actually proves the ordering.",
+    "#    Resolves commits from paths at verify time, so no hash is recorded",
+    "#    and a history rewrite cannot invalidate it. Exit 0 means ordered.",
+    "git merge-base --is-ancestor $(git log --diff-filter=A --format=%H -- docs/science/benchmark-protocol.md) $(git log --diff-filter=A --format=%H -- data/benchmark/known_variants.v1.jsonl)",
+    "",
+    "# 4. no scoring code existed in the tree when the benchmark was frozen.",
+    "#    Prints nothing. That silence is the proof.",
+    "git ls-tree -r --name-only benchmark-frozen-v1 | grep -E 'plastivore/score/|validation/enrichment'"
+  ]
+}
