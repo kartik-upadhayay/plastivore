@@ -47,6 +47,34 @@ manufacture precision that does not exist.
 more stable. A judge asking "by how many kcal/mol?" gets told the number is not
 one — which is a better outcome than an answer that cannot be defended.
 
+### MEASURED 2026-09-18: the proxy's one claim is NOT supported
+
+The proxy makes exactly one quantitative claim — sign agreement with published
+effect directions. The first gate run measured it:
+
+| axis | agreement | |
+|---|---|---|
+| thermostability | **7/14 = 50.0%** | **the axis the proxy claims** |
+| hydrolytic activity | 8/10 = 80.0% | an axis it does not claim |
+| pooled | 15/24 = 62.5% | **never quote this alone** |
+
+**50.0% is exactly chance for a sign test.** On the axis it claims to track,
+the stability proxy performs no better than a coin.
+
+This does not affect the gate verdict, which rests only on the primary
+enrichment test. It does mean:
+
+- **the stability axis is unvalidated**, and is described that way wherever it
+  appears;
+- the Phase 3 feedstock model, which uses ProteinMPNN designability as a
+  stand-in for thermostability, **inherits this**;
+- the pooled 62.5% must never be quoted on its own, because the axis the proxy
+  actually claims is the one it fails.
+
+The honest framing, and the one to use out loud: **the ranking works; the
+stability estimate does not, yet.** Both are reported. See
+`docs/science/results/`.
+
 ---
 
 ## 3. ProteinMPNN measures designability, not catalytic activity
