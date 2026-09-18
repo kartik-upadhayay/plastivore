@@ -104,14 +104,25 @@ recorded in `memory/DECISIONS.md`. **Never edit the `.sha256` to match.**
 recovery but cannot measure discrimination.
 
 ```powershell
-Select-String -Path data\benchmark\known_variants.v1.jsonl -Pattern "S160A|D206N|H237A" | Measure-Object -Line
+Select-String -Path data\benchmark\known_variants.v1.jsonl -Pattern '"mutations": \["S160A"\]|"mutations": \["D206A"\]|"mutations": \["H237A"\]' | Measure-Object -Line
 ```
 
-**Expect** `Lines : 3` or more.
+**Expect** `Lines : 3`.
 
 **If it fails** — the triad knockouts are missing. The gate can still run but
-AUROC cannot be computed and the gate panel must say so rather than omitting
+AUROC cannot be computed, and the gate panel must say so rather than omitting
 it.
+
+**Why the pattern is this fussy.** An earlier draft of this check searched for
+the bare strings `S160A|D206N|H237A` anywhere in the file. It returned `3` and
+looked like a pass — but `D206N` matched **prose inside a `source_note`**
+explaining that D206N was the planning handoff's error and D206A is the
+measured knockout. A check that passes on a comment is worthless. This version
+matches the structured `mutations` field, and returns `3` for the correct set
+and `2` for the wrong one.
+
+The knockout is **D206A**, not D206N: protocol 1.2(b) requires a measured
+effect, and no source consulted measured D206N.
 
 ---
 
@@ -136,8 +147,10 @@ silently.
 
 **Proves** venue wifi is not a dependency.
 
+**Already in the repository — these must all be `True` now:**
+
 ```powershell
-Test-Path data\structures\6eqe.pdb, web\vendor\3Dmol-min.js, ProteinMPNN\vanilla_model_weights\v_48_020.pt, tests\fixtures\mpnn\6eqe_unconditional.npz
+Test-Path data\structures\6eqe.pdb, ProteinMPNN\vanilla_model_weights\v_48_020.pt, tests\fixtures\mpnn\6eqe_unconditional.npz
 Test-Path "$env:USERPROFILE\.cache\huggingface\hub\models--facebook--esm2_t33_650M_UR50D"
 ```
 
@@ -146,6 +159,32 @@ Test-Path "$env:USERPROFILE\.cache\huggingface\hub\models--facebook--esm2_t33_65
 **If it fails** — note which one. The ESM-2 cache is the only item that cannot
 be replaced quickly; the others are small. Anything missing must be restored
 **while internet is available**, not at the venue.
+
+**Fetched by Q-008 — `False` here is expected until you have run the two
+fetch commands:**
+
+```powershell
+Test-Path web\vendor\3Dmol-min.js, web\vendor\fonts, web\vendor\MANIFEST.json
+```
+
+**Expect** all `True` **after** running:
+
+```powershell
+.venv\Scripts\python.exe scripts\fetch_structures.py
+.venv\Scripts\python.exe scripts\fetch_vendor.py
+```
+
+Then verify, offline:
+
+```powershell
+.venv\Scripts\python.exe scripts\fetch_vendor.py --verify
+```
+
+**A `False` before that is not a failure of this check** — it is Q-008 in
+`memory/OPEN-QUESTIONS.md`, still outstanding. Nothing in Phases 1-4 is
+blocked by it: IsPETase alone is sufficient for a green spine and for the
+gate. What is lost if it is never run is the 3D viewer (already bottom of the
+cut list), the three-face typography, and every scaffold beyond IsPETase.
 
 ---
 
