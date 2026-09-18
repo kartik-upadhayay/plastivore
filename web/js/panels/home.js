@@ -5,14 +5,16 @@
 // screens because it is muddy on a weak projector; a hero band is a different
 // job and reads as editorial rather than as a generic AI dashboard.
 //
-// The hero image is RENDERED FROM 6EQE COORDINATES by 3Dmol, not a stock
-// photograph. The asset-provenance rule is that we ship nothing we do not own,
-// and the textile photography in the mockups is of unknown origin.
+// The hero illustration lives in `hero.js`: an interactive SVG built from
+// 6EQE's real alpha-carbon coordinates. Not the 3Dmol viewer - that is the
+// working tool and it belongs on the results and variant screens. Not a
+// photograph either: the textile imagery in the mockups is of unknown origin
+// and we ship nothing we do not own.
 
 import { h, fill } from '../dom.js';
 import fmt from '../fmt.js';
 import * as store from '../store.js';
-import api from '../api.js';
+import hero from './hero.js';
 
 //: Every figure here is from handout §11 and carries its source on screen.
 //: None of them are ours to round.
@@ -78,7 +80,8 @@ export function render() {
     h('p', { class: 'small' },
       h('a', { href: '#validation' }, 'See exactly how that was measured →')));
 
-  mountHeroRender();
+  hero.mount();
+  hero.refreshMarks();
 }
 
 function cell(v, u, n) {
@@ -88,116 +91,5 @@ function cell(v, u, n) {
     n ? h('span', { class: 'n' }, n) : null);
 }
 
-// --------------------------------------------------------------------------
-// The hero render. Ours, from coordinates.
-// --------------------------------------------------------------------------
-
-let mountedKey = null;
-
-async function mountHeroRender() {
-  // Re-mount once a design has landed, so the marked positions are the ones
-  // the shortlist actually proposes rather than an empty set.
-  const key = store.get().design ? 'with-design' : 'bare';
-  if (mountedKey === key) return;
-  const host = document.getElementById('hero-render');
-  const pending = document.getElementById('hero-pending');
-  if (!host) return;
-  // Same trap as the variant viewer: a hidden host is 0x0 and 3Dmol would
-  // create a canvas that never draws.
-  if (!host.clientWidth || !host.clientHeight) return;
-  mountedKey = key;
-
-  const st = store.get();
-  const sc = st.scaffold;
-  if (!sc) { if (pending) pending.textContent = 'structure not loaded'; return; }
-  // Clear any previous canvas but KEEP the callout: it names the residues the
-  // green marks stand for, and a legend that disappears on re-render is worse
-  // than no legend at all.
-  const callout = host.querySelector('.callout');
-  host.replaceChildren();
-
-  let lib;
-  try {
-    lib = await loadViewer();
-  } catch {
-    fallback(pending, sc);
-    return;
-  }
-
-  let pdb;
-  try {
-    pdb = await (await fetch(api.structureUrl(sc.id))).text();
-  } catch {
-    fallback(pending, sc);
-    return;
-  }
-
-  try {
-    const viewer = lib.createViewer(host, { backgroundColor: '#060c0a' });
-    viewer.addModel(pdb, 'pdb');
-    // Space-filling, so it reads as a molecule at a glance rather than as a
-    // diagram. Greys for the body, accent for the residues we would change.
-    viewer.setStyle({}, { sphere: { color: '#8e9a96', scale: 0.92 } });
-    // Green marks the triad and the positions the CURRENT shortlist proposes
-    // changing. Both come from data: the triad from the scaffold record, the
-    // positions from the design the server just returned. Picking residues by
-    // eye to make the picture look better would put invented numbers on the
-    // homepage, which is the one thing the mockups were rejected for.
-    const triad = Object.values(sc.catalytic_triad || {});
-    viewer.setStyle({ resi: triad }, { sphere: { color: '#4fbf90', scale: 1.05 } });
-    const proposed = designPositions().filter((r) => !triad.includes(r));
-    if (proposed.length) {
-      viewer.setStyle({ resi: proposed }, { sphere: { color: '#2f8f68', scale: 0.98 } });
-    }
-    viewer.zoomTo();
-    viewer.zoom(1.35);
-    viewer.rotate(18, 'y');
-    viewer.render();
-    if (callout) host.appendChild(callout);
-  } catch {
-    fallback(pending, sc);
-  }
-}
-
-/** Positions the current shortlist proposes mutating. Real, or empty. */
-function designPositions() {
-  const d = store.get().design;
-  if (!d) return [];
-  const out = new Set();
-  for (const v of d.variants.slice(0, 12)) {
-    for (const m of v.mutations) {
-      const hit = /^[A-Z](\d+)[A-Z]$/.exec(m);
-      if (hit) out.add(Number(hit[1]));
-    }
-  }
-  return [...out];
-}
-
-function loadViewer() {
-  if (window.$3Dmol) return Promise.resolve(window.$3Dmol);
-  return new Promise((resolve, reject) => {
-    const tag = document.createElement('script');
-    tag.src = 'vendor/3Dmol-min.js';
-    tag.onload = () => resolve(window.$3Dmol);
-    tag.onerror = () => reject(new Error('3Dmol did not load'));
-    document.head.appendChild(tag);
-  });
-}
-
-/** WebGL can be refused outright by a projector's display driver. Say so. */
-function fallback(pending, sc) {
-  const host = document.getElementById('hero-render');
-  if (!host) return;
-  pending = h('div', { class: 'pending' });
-  host.replaceChildren(pending);
-  pending.replaceChildren(
-    h('div', {},
-      h('div', { style: { fontSize: '13px', marginBottom: '6px' } },
-        `${sc.pdb_id} chain ${sc.chain}`),
-      h('div', {},
-        'WebGL is unavailable on this display, so the structure cannot be ',
-        'rendered here. Every annotation it carries is on the sequence track ',
-        'in the Results view.')));
-}
 
 export default { render };

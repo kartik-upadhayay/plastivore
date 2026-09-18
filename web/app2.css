@@ -94,7 +94,8 @@ body.home .strip { display: none; }
   position: relative; height: 430px; border: 1px solid rgba(255, 255, 255, .08);
   background: #060c0a;
 }
-.hero .render canvas { display: block; }
+.hero .render canvas, .hero .render svg { display: block; }
+.hero .render svg { width: 100%; height: 100%; touch-action: pan-y; }
 .hero .render .callout {
   position: absolute; right: 18px; top: 22px; text-align: right;
   font-size: 11.5px; line-height: 1.4; color: var(--on-dark);
