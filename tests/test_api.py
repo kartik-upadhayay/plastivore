@@ -504,3 +504,74 @@ def test_a_second_server_on_the_same_port_is_refused_loudly():
             second.server_close()
     finally:
         first.server_close()
+
+
+def test_live_endpoints_contain_no_stringified_python_objects(server):
+    """The same check, against what the endpoints really return."""
+    import re
+
+    _srv, port, state = server
+    suspicious = re.compile(r"^(True|False|None|nan|inf|-inf|<[\w.]+ )")
+
+    def walk(node, path):
+        bad = []
+        if isinstance(node, dict):
+            for k, v in node.items():
+                bad += walk(v, f"{path}.{k}")
+        elif isinstance(node, list):
+            for i, v in enumerate(node[:80]):
+                bad += walk(v, f"{path}[{i}]")
+        elif isinstance(node, str) and suspicious.match(node):
+            bad.append(f"{path} = {node!r}")
+        return bad
+
+    probes = [("GET", "/api/health", None), ("GET", "/api/gate", None),
+              ("GET", "/api/lca/params", None), ("GET", "/api/benchmark", None)]
+    if state.token is not None:
+        probes.append(("POST", "/api/design",
+                       {"top_k": 8, "gate_token": state.token.token}))
+    offenders = []
+    for method, path, body in probes:
+        _status, raw = raw_call(port, method, path, body)
+        offenders += walk(strict_loads(raw), path)
+    assert offenders == [], offenders
+
+
+def test_no_value_in_any_payload_is_a_stringified_python_object():
+    """`default=str` turns a numpy scalar into a STRING instead of failing.
+
+    `numpy.bool_(False)` shipped as `"False"`, and `"False"` is truthy in
+    JavaScript, so every variant in the shortlist rendered as the knee of the
+    Pareto front. Nothing raised, in Python or in the browser.
+
+    The signature is a JSON string whose content is a Python repr, so that is
+    what this looks for.
+    """
+    import re
+
+    from plastivore.api.routes import finite
+
+    suspicious = re.compile(r"^(True|False|None|nan|inf|-inf|<[\w.]+ )")
+
+    def walk(node, path="") -> list[str]:
+        bad = []
+        if isinstance(node, dict):
+            for k, v in node.items():
+                bad += walk(v, f"{path}.{k}")
+        elif isinstance(node, list):
+            for i, v in enumerate(node[:50]):
+                bad += walk(v, f"{path}[{i}]")
+        elif isinstance(node, str) and suspicious.match(node):
+            bad.append(f"{path} = {node!r}")
+        return bad
+
+    import numpy as np
+
+    payload = finite({
+        "b": np.bool_(False), "i": np.int64(7), "f": np.float32(1.5),
+        "nested": [{"deep": np.bool_(True)}],
+    })
+    assert payload["b"] is False and isinstance(payload["b"], bool)
+    assert payload["i"] == 7 and isinstance(payload["i"], int)
+    assert payload["nested"][0]["deep"] is True
+    assert walk(payload) == []

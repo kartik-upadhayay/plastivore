@@ -40,7 +40,16 @@ class Response:
 
 
 def finite(data: Any) -> Any:
-    """Replace every non-finite float with null, recursively.
+    """Normalise numpy scalars, and replace every non-finite float with null.
+
+    NUMPY SCALARS ARE NOT JSON TYPES, and `default=str` turns them into
+    STRINGS rather than failing. `numpy.bool_(False)` became `"False"` in the
+    payload, and `"False"` is TRUTHY in JavaScript - so every variant in the
+    shortlist rendered as the knee of the front. Nothing errored anywhere.
+
+    `.item()` converts any numpy scalar to its Python equivalent, so this is
+    handled once, here, rather than depending on every handler remembering to
+    wrap a value in `int()` or `bool()`.
 
     PYTHON'S JSON PARSER IS MORE PERMISSIVE THAN THE BROWSER'S.
     `json.dumps` emits the bare tokens `Infinity`, `-Infinity` and `NaN`, and
@@ -53,6 +62,15 @@ def finite(data: Any) -> Any:
     the two boundary points of every Pareto front, and 169 passing tests never
     noticed. Sanitising here means no handler can reintroduce it.
     """
+    # numpy scalars first: np.float64 subclasses float, but np.bool_ and
+    # np.int64 subclass nothing useful and would fall through to `default=str`.
+    if hasattr(data, "item") and not isinstance(data, (str, bytes, dict, list, tuple)):
+        try:
+            data = data.item()
+        except (AttributeError, ValueError):
+            pass
+    if isinstance(data, bool):
+        return data
     if isinstance(data, float):
         return data if math.isfinite(data) else None
     if isinstance(data, dict):

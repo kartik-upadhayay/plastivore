@@ -848,3 +848,35 @@ for.
 Also in this pass: the tick and cross in the recovery panel are drawn as SVG
 rather than typed as `U+2713`/`U+2715`. The rule is line icons or none, and a
 dingbat depends on whatever font the machine happens to have.
+
+
+---
+
+## D-034 — 2026-09-18 — `default=str` turned a numpy bool into the string `"False"`
+
+`json.dumps(..., default=str)` does not fail on a type it cannot serialise. It
+stringifies it. `numpy.bool_(False)` shipped as `"False"` — and **`"False"` is
+truthy in JavaScript**, so `v.is_knee ? 'knee' : 'front'` took the knee branch
+for every variant and all 50 shortlist markers drew as the knee of the Pareto
+front.
+
+Nothing raised. Not in Python, not in the browser, not in 235 tests. It was
+visible only by looking at the rendered SVG and asking why every circle was the
+wrong colour.
+
+`idx` comes from `select_top_k`, which returns numpy indices, so
+`idx == res.knee_index` is `numpy.bool_` rather than `bool`.
+
+**Decision.** `routes.finite()` now calls `.item()` on any object that has it
+before serialising, which normalises every numpy scalar — `bool_`, `int64`,
+`float32` — in one place rather than depending on each handler remembering to
+wrap its values. `run_design` also wraps `is_knee` in `bool()` at the source.
+
+Two tests: one on `finite()` directly with numpy inputs, and one that walks
+every live endpoint's parsed payload looking for strings whose content is a
+Python repr (`True`, `False`, `None`, `nan`, `inf`, `<... object at`). That
+pattern is the detectable signature of `default=str` swallowing a type.
+
+**The pattern, again.** This is the third defect in this phase whose symptom was
+"the page renders, just wrongly": the `Infinity` token (D-026), the zero-size
+canvas (D-032) and this. None of them raise. Reading the code cannot find them.

@@ -246,7 +246,11 @@ def run_design(
                 "crowding": float(res.crowding[idx]),
                 "co2e_per_tonne": interval,
                 "co2e_annual": annual,
-                "is_knee": res.knee_index is not None and idx == res.knee_index,
+                # bool(), because `idx` is a numpy integer and the comparison
+                # yields numpy.bool_ - which is not a JSON type.
+                "is_knee": bool(
+                    res.knee_index is not None and idx == res.knee_index
+                ),
                 "active_site_zone": zones[idx],
             }
         )
