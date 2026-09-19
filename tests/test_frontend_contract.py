@@ -375,3 +375,25 @@ def test_the_dark_treatment_is_confined_to_the_hero():
     # ...and the working surfaces stay on paper.
     assert "body { background: var(--dark)" not in css
     assert "--paper: #ffffff" in read(WEB / "app.css")
+
+
+def test_help_is_its_own_destination():
+    """The pinned Help link used to open the Library screen."""
+    html = read(WEB / "index.html")
+    assert 'href="#help"' in html
+    assert 'id="view-help"' in html
+    assert "'help'" in read(WEB / "js" / "main.js"), "the route must be registered"
+
+
+def test_the_waste_yard_image_does_not_claim_to_be_a_place():
+    """It is the one image a viewer could take for documentary evidence.
+
+    The concept note makes specific claims about Panipat's scale; an invented
+    aerial sitting beside them would read as their evidence.
+    """
+    html = read(WEB / "index.html")
+    block = html.split("waste-yard.webp")[1].split("</figure>")[0]
+    assert "not a photograph of a" in block
+    assert "Panipat" not in block, (
+        "naming the site would turn an illustration into a claim"
+    )

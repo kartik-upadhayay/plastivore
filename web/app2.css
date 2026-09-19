@@ -581,3 +581,59 @@ button.primary { border-color: var(--accent); }
   margin-top: 14px; font-size: 9.5px; letter-spacing: .12em;
   text-transform: uppercase; color: rgba(150, 173, 164, .8);
 }
+
+/* --------------------------------------------------------- image banner -- */
+/* A screen-width photograph with the heading set over it. Used once on Impact
+   and once on Library; anywhere else it would be decoration. */
+
+.banner {
+  position: relative; margin: 0 0 26px; overflow: hidden;
+  background: var(--dark); min-height: 190px;
+  display: flex; align-items: flex-end;
+}
+.banner.tall { min-height: 360px; }
+.banner img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 50%;
+}
+/* The waste yard is only worth showing if the horizon is in frame: the scale
+   IS the argument. Crop from the top and keep the sky. */
+.banner.tall img { object-position: 50% 28%; }
+.banner::after {
+  content: ''; position: absolute; inset: 0;
+  /* scrim: over the banner photograph, so the heading set on top of it holds
+     contrast whatever the image does underneath. Weighted to the bottom where
+     the type sits, so the picture keeps its top two thirds. */
+  background: linear-gradient(0deg, rgba(8, 15, 13, .94) 0%,
+    rgba(8, 15, 13, .58) 36%, rgba(8, 15, 13, .06) 76%,
+    rgba(8, 15, 13, 0) 100%);
+}
+.banner figcaption { position: relative; z-index: 1; padding: 26px 28px 22px; }
+.banner figcaption h1 { color: #fff; margin: 0 0 8px; font-size: 30px; }
+.banner figcaption p {
+  color: #c2d4cd; font-size: 14px; margin: 0; max-width: 64ch;
+}
+.banner figcaption .credit {
+  display: block; margin-top: 11px; font-size: 9.5px; letter-spacing: .12em;
+  text-transform: uppercase; color: rgba(150, 173, 164, .8);
+}
+
+/* ------------------------------------------------------------- help ------ */
+
+.helpdl { margin: 0; }
+.helpdl dt {
+  font-weight: 600; font-size: 13.5px; color: var(--ink);
+  margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rule);
+}
+.helpdl dt:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.helpdl dd {
+  margin: 4px 0 0; font-size: 13px; color: var(--ink-soft); max-width: 72ch;
+}
+
+/* The endpoint list. A table, not a code block: the aligned columns in a
+   `pre` fall apart the moment one line is long enough to wrap. */
+.apitable td { padding: 4px 14px 4px 0; border-bottom: 1px solid var(--rule); }
+.apitable .verb {
+  color: var(--accent); font-weight: 500; font-size: 11px;
+  text-align: right; white-space: nowrap;
+}

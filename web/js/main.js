@@ -21,9 +21,10 @@ import structure from './panels/structure.js';
 import home from './panels/home.js';
 import variant from './panels/variant.js';
 import about from './panels/about.js';
+import help from './panels/help.js';
 
 const ROUTES = ['home', 'design', 'results', 'variant', 'validation', 'impact',
-  'library', 'about'];
+  'library', 'about', 'help'];
 
 // Large enough that the whole first front is present for the plot and the
 // table is a shortlist a lab could actually work from.
@@ -112,6 +113,7 @@ function route() {
   if (name === 'variant') variant.render();
   if (name === 'impact') carbon.render();
   if (name === 'about') about.render();
+  if (name === 'help') help.render();
 }
 
 function paintStepper() {
@@ -402,6 +404,7 @@ async function boot() {
   scaffolds.render();
   sequence.render();
   about.render();
+  help.render();
   home.render();
   route();
 

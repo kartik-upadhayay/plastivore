@@ -16,12 +16,20 @@ why none of it is here.
 |---|---|---|
 | `web/assets/feedstock-shred.webp` | **Generated**, from a prompt written for this project. Not a photograph of any real waste stream. | Homepage hero |
 | `web/assets/fibre-macro.webp` | **Generated**, same. | The framing card on the feedstock screen, and the About column |
+| `web/assets/waste-yard.webp` | **Generated**, same. **It is not a photograph of Panipat or of any other named site**, and the caption on the page says so. | The Impact banner |
+| `web/assets/yarn-end.webp` | **Generated**, same. | The Library banner |
 | `web/assets/logo-mark.svg` | **Drawn by hand as SVG**, from Kartik's logo artwork (Image C). | Sidebar, top nav, favicon |
 
-**Both images are captioned `illustrative` on the page**, and the About screen
+**Every one is captioned `illustrative` on the page**, and the About screen
 carries a line saying the imagery is generated rather than photographed. They
 are decoration, not evidence: nothing on any screen depends on them, and no
 claim is made about what they depict.
+
+`waste-yard.webp` gets an extra clause on its caption — *"not a photograph
+of a named site"* — because it is the one image a viewer might reasonably
+take for documentary evidence of Panipat. The concept note makes specific
+claims about Panipat's scale, and an invented aerial sitting beside them would
+read as their evidence. It is not.
 
 ### Why generated rather than photographed
 
