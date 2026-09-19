@@ -22,9 +22,10 @@ import home from './panels/home.js';
 import variant from './panels/variant.js';
 import about from './panels/about.js';
 import help from './panels/help.js';
+import exportsheet from './panels/export.js';
 
 const ROUTES = ['home', 'design', 'results', 'variant', 'validation', 'impact',
-  'library', 'about', 'help'];
+  'export', 'library', 'about', 'help'];
 
 // A shortlist a lab could actually work from, and short enough to read on a
 // projector. Fifty rows was not a shortlist; it was the search output with a
@@ -45,6 +46,7 @@ const STEPS = [
   ['03', 'Validate predictions', 'validation'],
   ['04', 'Review candidates', 'variant'],
   ['05', 'Estimate impact', 'impact'],
+  ['06', 'Order sheet', 'export'],
 ];
 
 //: The four pipeline stages. Image B's best idea, in Image A's palette, driven
@@ -191,6 +193,11 @@ async function runDesign(opts) {
     store.set({
       design: d,
       designRunning: false,
+      // A new design invalidates the order sheet built from the old one. An
+      // export panel still showing yesterday's hashes beside today's table
+      // is the exact failure this whole bundle exists to prevent.
+      export: null,
+      exportError: null,
       selectedVariantId: keep ? st.selectedVariantId : (d.variants[0] || {}).variant_id || null,
       error: null,
     });
@@ -211,6 +218,7 @@ async function runDesign(opts) {
   structure.render();
   carbon.render();
   variant.render();
+  exportsheet.render();
   if (store.get().route === 'home') home.render();
 
   if (opts && opts.navigate && store.get().design) {

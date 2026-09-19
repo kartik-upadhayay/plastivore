@@ -93,6 +93,9 @@ export const api = {
 
   runGate: (scaffold = 'ispetase_wt') => post('/api/gate/run', { scaffold }),
   design: (payload) => post('/api/design', payload),
+  // Behind the same 409 as /api/design: a file a lab could act on is a
+  // stronger claim than a screen, not a weaker one.
+  export: (payload) => post('/api/export', payload),
   ingestSequence: (sequence) => post('/api/sequence/ingest', { sequence }),
   recompute: (payload) => post('/api/recompute', payload || {}),
   verifyProvenance: () => post('/api/provenance/verify', {}),

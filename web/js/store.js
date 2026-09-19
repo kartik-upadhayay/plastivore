@@ -76,6 +76,13 @@ const state = {
   // like a search, because it is one.
   showDominated: true,
 
+  // the order sheet. Built on demand rather than with every run: it re-runs
+  // the design server-side, and doing that on every slider nudge would put a
+  // second full Layer B pass behind a drag.
+  export: null,
+  exportRunning: false,
+  exportError: null,
+
   // side panels
   lca: null,
   provenance: null,

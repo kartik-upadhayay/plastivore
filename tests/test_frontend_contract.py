@@ -519,3 +519,59 @@ def test_the_shortlist_is_a_shortlist():
     m = re.search(r"const TOP_K = (\d+)", src)
     assert m, "TOP_K must stay a named constant"
     assert int(m.group(1)) <= 12, "a demo shortlist nobody scrolls"
+
+
+# --------------------------------------------------------------------------
+# The order sheet screen
+# --------------------------------------------------------------------------
+
+
+def test_the_order_sheet_is_its_own_destination():
+    html = read(WEB / "index.html")
+    assert 'href="#export"' in html
+    assert 'id="view-export"' in html
+    assert "'export'" in read(WEB / "js" / "main.js"), "the route must be registered"
+
+
+def test_the_order_sheet_is_the_last_step_of_the_stepper():
+    """The narrative ends on the thing somebody can act on."""
+    src = read(WEB / "js" / "main.js")
+    assert "['06', 'Order sheet', 'export']" in src
+
+
+def test_the_logo_appears_on_the_letterhead_and_not_the_hero():
+    """The spec puts it in the sidebar and on the order sheet, small."""
+    src = read(WEB / "js" / "panels" / "export.js")
+    assert "logo-mark.svg" in src
+    assert "letterhead" in src
+
+    html = read(WEB / "index.html")
+    hero = html.split('class="hero"')[1].split("</section>")[0]
+    assert "logo-mark" not in hero, "the serif headline is stronger on the hero"
+
+
+def test_the_letterhead_says_what_the_bundle_is_not():
+    src = shipped(WEB / "js" / "panels" / "export.js")
+    low = src.lower()
+    assert "prioritised hypothesis list" in low
+    assert "expressed, purified or assayed" in low
+
+
+def test_the_preview_is_parsed_from_the_file_not_rebuilt_from_the_shortlist():
+    """A second renderer for the CSV format would drift from the first."""
+    src = read(WEB / "js" / "panels" / "export.js")
+    assert "ex.preview" in src, "the panel must render the server's parsed rows"
+    assert "st.design.variants.map" not in src
+
+
+def test_downloads_do_not_need_the_network():
+    """The shipping path runs with the wifi off."""
+    src = read(WEB / "js" / "panels" / "export.js")
+    assert "new Blob(" in src
+    assert "createObjectURL" in src
+
+
+def test_the_export_panel_is_cleared_when_a_new_design_runs():
+    """Stale hashes beside a fresh table is the failure the bundle prevents."""
+    src = read(WEB / "js" / "main.js")
+    assert "export: null" in src

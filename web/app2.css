@@ -682,3 +682,78 @@ button.primary { border-color: var(--accent); }
 .scienceband .render .chain-canvas {
   display: block; position: absolute; inset: 0;
 }
+
+/* ===================================================== THE ORDER SHEET ====
+ *
+ * The letterhead is the one place the logo appears at size other than the
+ * sidebar, per the spec. It reads as a document rather than a panel, because
+ * that is what is being handed over.
+ */
+
+.letterhead {
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--accent);
+  padding: 20px 24px 18px;
+  margin: 0 0 18px;
+  background: var(--paper);
+}
+.lh-top { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
+.lh-top img { display: block; }
+.lh-top .wm {
+  font-weight: 600; letter-spacing: .2em; font-size: 14px; color: var(--ink);
+}
+.lh-top .lh-kind {
+  margin-left: auto; font-size: 10.5px; letter-spacing: .13em;
+  text-transform: uppercase; color: var(--ink-faint);
+}
+.lh-what {
+  margin: 0 0 14px; font-size: 13px; line-height: 1.55;
+  color: var(--ink-soft); max-width: 84ch;
+}
+.lh-what b { color: #6e1010; }
+.lh-meta {
+  display: grid; grid-template-columns: auto 1fr; gap: 5px 18px;
+  margin: 0; font-size: 12.5px;
+  border-top: 1px solid var(--rule); padding-top: 12px;
+}
+.lh-meta dt {
+  color: var(--ink-faint); font-size: 10.5px; letter-spacing: .1em;
+  text-transform: uppercase; align-self: center;
+}
+.lh-meta dd { margin: 0; color: var(--ink); }
+
+.row.gap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.row.gap code { font-size: 11.5px; }
+
+/* --- the three files ----------------------------------------------------- */
+
+.filelist { margin: 22px 0 0; }
+.filelist h4, .csvpreview h4, .exprov h4 { margin: 0 0 9px; font-size: 13px; }
+.filelist table, .csvtable { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.filelist th, .csvtable th {
+  text-align: left; font-size: 10.5px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--ink-faint); font-weight: 500;
+  padding: 0 10px 5px 0; border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.filelist td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.filelist tr:last-child td { border-bottom: 0; }
+.filelist td .sub {
+  display: block; margin-top: 3px; font-size: 11.5px; color: var(--ink-faint);
+  max-width: 62ch; font-family: var(--sans);
+}
+.filelist th.n, .filelist td.n, .csvtable th.n, .csvtable td.n { text-align: right; }
+
+/* --- the CSV as it actually is ------------------------------------------- */
+
+.csvpreview { margin: 24px 0 0; }
+.scrollx { overflow-x: auto; }
+.csvtable td {
+  padding: 7px 10px 7px 0; border-bottom: 1px solid var(--rule);
+  white-space: nowrap; color: var(--ink);
+}
+.csvtable tbody tr:first-child td { background: var(--accent-soft); }
+.csvpreview p { max-width: 86ch; margin: 10px 0 0; }
+
+.exprov { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); }
+.exprov p { max-width: 86ch; }
