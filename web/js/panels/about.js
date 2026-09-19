@@ -1,7 +1,9 @@
 // About — Image A, screen 7.
 //
-// The mockup puts a photograph at right. We ship nothing we do not own, so the
-// photograph is replaced by a flat editorial card in the hero's palette.
+// The photograph at right is a GENERATED image of textile fibre, captioned as
+// such, with the provenance ledger named on the card. The mockup's own
+// photography had no traceable source; this is the version we own.
+// See docs/product/asset-provenance.md.
 
 import { h, fill } from '../dom.js';
 import fmt from '../fmt.js';
@@ -62,12 +64,15 @@ export function render() {
         h('p', { class: 'small faint' },
           'Built by Kartik · Team Argus · solo developer.')),
 
-      h('div', { class: 'aboutcard' },
+      h('div', { class: 'photocard', style: { minHeight: '340px' } },
         h('div', { class: 'big' }, 'Different materials.', h('br'), 'A cleaner tomorrow.'),
         h('div', { class: 'sm' },
           'Enzymatic depolymerisation is the only known route that returns '
           + 'mixed textile polyester to virgin-grade monomer. The route is '
-          + 'real. The blocker is the catalyst.'))));
+          + 'real. The blocker is the catalyst.'),
+        h('div', { class: 'credit' },
+          'Imagery on this site is generated, not photographed · '
+          + 'see docs/product/asset-provenance.md'))));
 }
 
 function row(k, v) {

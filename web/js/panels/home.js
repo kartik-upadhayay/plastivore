@@ -70,14 +70,17 @@ export function render() {
       + 'at generally tolerant sites. Until it does, ',
       h('code', {}, 'POST /api/design'), ' returns ', h('b', {}, '409'), '.'),
     g
-      ? h('div', { class: 'bigrow' },
-        cell(g.overall, 'gate verdict', g.overall === 'PASS' ? null : 'the design path is locked'),
+      ? h('div', { class: 'verdicts' },
+        cell(g.overall, 'gate verdict',
+          g.overall === 'PASS' ? 'checked at startup, before anything was shown'
+            : 'the design path is locked'),
         cell(fmt.num(enr.t_observed, 2), 'T — mean within-position percentile',
           'the null is exactly 50 by construction'),
         cell(fmt.pval(enr.p_value), 'permutation p',
-          enr.method_label || ''))
-      : h('p', { class: 'small faint' }, 'The gate has not been run in this session.'),
-    h('p', { class: 'small' },
+          `${fmt.count(enr.n_eligible)} published mutations, `
+          + '10,000 position-matched draws'))
+      : h('p', { class: 'sub' }, 'The gate has not been run in this session.'),
+    h('p', { class: 'more' },
       h('a', { href: '#validation' }, 'See exactly how that was measured →')));
 
   hero.mount();

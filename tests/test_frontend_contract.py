@@ -251,11 +251,36 @@ def test_the_design_tokens_match_the_submitted_concept_note():
 
 
 @pytest.mark.parametrize("sheet", ["app.css", "app2.css"])
-def test_no_shadows_or_gradients(sheet):
+def test_no_shadows_and_no_blur(sheet):
+    """Flat colour and hairline rules. These have no legitimate use here."""
     css = read(WEB / sheet)
-    for tell in ("box-shadow", "text-shadow", "linear-gradient",
-                 "radial-gradient", "backdrop-filter"):
+    for tell in ("box-shadow", "text-shadow", "backdrop-filter", "filter: blur"):
         assert tell not in css, f"{tell} in {sheet} is a generated-dashboard tell"
+
+
+@pytest.mark.parametrize("sheet", ["app.css", "app2.css"])
+def test_gradients_are_only_ever_scrims(sheet):
+    """The rule bans gradients as DECORATION, which is what the tell is.
+
+    A scrim over a photograph is not decoration: it is the only thing keeping
+    a caption legible over an image whose luminance we do not control. So a
+    gradient is allowed where a `scrim:` comment within six lines says which
+    image it is holding contrast against, and nowhere else.
+
+    Without the distinction the test would either forbid readable captions or
+    wave through the gradient washes it exists to catch.
+    """
+    lines = read(WEB / sheet).splitlines()
+    offenders = []
+    for i, line in enumerate(lines):
+        if "gradient(" not in line:
+            continue
+        window = lines[max(0, i - 6): i + 1]
+        if not any("scrim:" in wline for wline in window):
+            offenders.append(f"{sheet}:{i + 1}: {line.strip()[:80]}")
+    assert offenders == [], (
+        "gradients without a `scrim:` justification:\n  " + "\n  ".join(offenders)
+    )
 
 
 # --------------------------------------------------------------------------
@@ -274,12 +299,48 @@ def test_the_logo_is_an_svg_we_drew():
     assert "role=\"img\"" in src and "<title>" in src
 
 
-def test_no_raster_imagery_is_shipped():
-    """Image A uses textile photography of unknown origin. Every picture in
-    this app is either rendered from PDB coordinates or drawn as SVG."""
-    raster = [p.name for p in WEB.rglob("*")
-              if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif"}]
-    assert raster == [], f"raster imagery found: {raster}"
+def test_every_shipped_image_is_in_the_provenance_ledger():
+    """The rule is "we ship nothing we do not own", not "ship no images".
+
+    The mockups' textile photography had no traceable source, so none of it is
+    here. What IS here is two generated images of *material*, and the ledger
+    records that they are generated rather than photographed. A picture that
+    arrives without a line in the ledger fails this test rather than quietly
+    becoming part of the deliverable.
+    """
+    ledger = (Path(__file__).resolve().parents[1]
+              / "docs" / "product" / "asset-provenance.md").read_text(encoding="utf-8")
+    raster = sorted(p for p in WEB.rglob("*")
+                    if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif"})
+    missing = [str(p.relative_to(WEB)) for p in raster
+               if p.name not in ledger]
+    assert missing == [], (
+        f"images with no provenance entry: {missing}. Add them to "
+        f"docs/product/asset-provenance.md or take them out."
+    )
+
+
+def test_generated_imagery_is_labelled_on_the_page():
+    """Not buried in a doc nobody opens: it says so where it is shown."""
+    html = read(WEB / "index.html")
+    about = read(WEB / "js" / "panels" / "about.js")
+    assert "illustrative" in html.lower(), "the hero caption must say so"
+    assert "generated, not photographed" in about
+    assert "asset-provenance" in about
+
+
+def test_the_molecule_is_never_generated():
+    """A fabricated fold is the `12.4x` of imagery. The renders read the
+    deposited coordinates this app serves and hashes."""
+    for mod in ("hero.js", "structure.js", "variant.js"):
+        src = read(WEB / "js" / "panels" / mod)
+        assert "structureUrl" in src, (
+            f"{mod} must take its coordinates from the API, not from an asset"
+        )
+    imgs = re.findall(r"assets/[\w.-]+", " ".join(read(f) for f in OURS))
+    assert not any("protein" in i or "molecul" in i or "structure" in i for i in imgs), (
+        "no molecular image asset may ship; the structure is rendered from data"
+    )
 
 
 def test_every_screen_from_image_a_exists():
