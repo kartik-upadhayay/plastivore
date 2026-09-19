@@ -1,5 +1,6 @@
 {
-  "note": "Phase 1 ships IsPETase only. Every entry costs a VERIFIED numbering map; an entry that cannot be verified is dropped, not shipped with verified: false. See docs/science/scaffold-curation.md. Structures fetched but NOT admitted are listed in data/structures/MANIFEST.json.",
+  "note": "Every entry here passed all five criteria in docs/science/scaffold-curation.md. The catalytic triad of each was located by alignment to 6EQE and then TYPE-CHECKED against that structure's own ATOM records; an entry whose triad did not type-check was dropped, not shipped with verified: false. `load_library()` re-derives and re-asserts all of it at import, so a wrong entry here fails loudly rather than scoring quietly.",
+  "schema_version": "1",
   "scaffolds": [
     {
       "author_offset": 0,
@@ -42,7 +43,192 @@
       "topt_c": 40.0,
       "uniprot": "A0A0K8P6T7",
       "verified": true
+    },
+    {
+      "id": "lcc_wt",
+      "display_name": "Leaf-branch compost cutinase (wild type)",
+      "organism": "uncultured bacterium (leaf-branch compost metagenome)",
+      "uniprot": "G9BY57",
+      "pdb_id": "4EB0",
+      "pdb_path": "data/structures/4eb0.pdb",
+      "chain": "A",
+      "pdb_sha256": "952288d4a49893ee259638bc72e17868b6903f0027c4bd4d207f76b9ddf85718",
+      "author_offset": 0,
+      "seqres_offset": 36,
+      "esm_span": [
+        36,
+        291
+      ],
+      "structure_coverage": [
+        36,
+        291
+      ],
+      "excluded_author_nums": [
+        292,
+        293
+      ],
+      "catalytic_triad": {
+        "S": 165,
+        "D": 210,
+        "H": 242
+      },
+      "oxyanion_hole": [],
+      "topt_c": null,
+      "tm_c": null,
+      "verified": true,
+      "provenance": [
+        "BIOCHEMISTRY V. 53 1858 2014, PMID 24593046, doi:10.1021/bi401561p -- this structure's own primary citation, read from its JRNL records.",
+        "Catalytic triad located by global alignment to 6EQE and then TYPE-CHECKED against this structure's own ATOM records: D210, H242, S165. See scripts/curate_scaffolds.py."
+      ],
+      "notes": "The second family. 50% identity to IsPETase, and the scaffold the benchmark's LCC-ICCG entries belong to. Resolution 1.50 ANGSTROMS. 50.0% identical to 6EQE chain A over the aligned region. Author numbering 36-293, 258 resolved CA. SEQRES holds 258 residues at offset 36; 2 resolved residues fall outside the protein core (purification tag) and are excluded from scoring."
+    },
+    {
+      "id": "ispetase_thermo",
+      "display_name": "ThermoPETase (S121E / D186H / R280A)",
+      "organism": "Ideonella sakaiensis 201-F6",
+      "uniprot": "A0A0K8P6T7",
+      "pdb_id": "6IJ6",
+      "pdb_path": "data/structures/6ij6.pdb",
+      "chain": "A",
+      "pdb_sha256": "1eff2946e0090ca54c35cd6163609fa3b2355e3553180410a74d3ae77981f9b2",
+      "author_offset": 0,
+      "seqres_offset": 13,
+      "esm_span": [
+        29,
+        290
+      ],
+      "structure_coverage": [
+        31,
+        290
+      ],
+      "excluded_author_nums": [
+        291
+      ],
+      "catalytic_triad": {
+        "S": 160,
+        "D": 206,
+        "H": 237
+      },
+      "oxyanion_hole": [],
+      "topt_c": null,
+      "tm_c": null,
+      "verified": true,
+      "provenance": [
+        "ACS CATALYSIS V. 9 3519 2019, doi:10.1021/acscatal.9b00568 -- this structure's own primary citation, read from its JRNL records.",
+        "Catalytic triad located by global alignment to 6EQE and then TYPE-CHECKED against this structure's own ATOM records: D206, H237, S160. See scripts/curate_scaffolds.py."
+      ],
+      "notes": "An engineered IsPETase whose substitutions are in the benchmark, so the scaffold and the benchmark can be cross-checked against each other. Resolution 1.95 ANGSTROMS. 97.7% identical to 6EQE chain A over the aligned region. Author numbering 31-291, 261 resolved CA. SEQRES holds 300 residues at offset 13; 1 resolved residues fall outside the protein core (purification tag) and are excluded from scoring."
+    },
+    {
+      "id": "ispetase_hot",
+      "display_name": "HotPETase (directed-evolution variant)",
+      "organism": "Ideonella sakaiensis 201-F6",
+      "uniprot": "A0A0K8P6T7",
+      "pdb_id": "7QVH",
+      "pdb_path": "data/structures/7qvh.pdb",
+      "chain": "A",
+      "pdb_sha256": "e16951c290773478f8a409ea829d9ff046651668dd3472b6f9e63ee27ee417dd",
+      "author_offset": 0,
+      "seqres_offset": 27,
+      "esm_span": [
+        29,
+        290
+      ],
+      "structure_coverage": [
+        29,
+        290
+      ],
+      "excluded_author_nums": [
+        27,
+        28,
+        291
+      ],
+      "catalytic_triad": {
+        "S": 160,
+        "D": 206,
+        "H": 237
+      },
+      "oxyanion_hole": [],
+      "topt_c": null,
+      "tm_c": null,
+      "verified": true,
+      "provenance": [
+        "NAT CATAL 2022, doi:10.1038/s41929-022-00821-3 -- this structure's own primary citation, read from its JRNL records.",
+        "Catalytic triad located by global alignment to 6EQE and then TYPE-CHECKED against this structure's own ATOM records: D206, H237, S160. See scripts/curate_scaffolds.py."
+      ],
+      "notes": "The most diverged engineered IsPETase here at 91% identity, which is what makes it a real test of the numbering map rather than a copy. Resolution 2.24 ANGSTROMS. 91.3% identical to 6EQE chain A over the aligned region. Author numbering 27-291, 265 resolved CA. SEQRES holds 272 residues at offset 27; 3 resolved residues fall outside the protein core (purification tag) and are excluded from scoring."
+    },
+    {
+      "id": "ispetase_fast",
+      "display_name": "FAST-PETase (S121E / D186H / R224Q / N233K / R280A)",
+      "organism": "Ideonella sakaiensis 201-F6",
+      "uniprot": "A0A0K8P6T7",
+      "pdb_id": "7SH6",
+      "pdb_path": "data/structures/7sh6.pdb",
+      "chain": "A",
+      "pdb_sha256": "629690d5c50a83e9f28549c1f15ffca5c3c6c261b5e2168ba471622f1d6c702f",
+      "author_offset": 0,
+      "seqres_offset": 7,
+      "esm_span": [
+        29,
+        290
+      ],
+      "structure_coverage": [
+        29,
+        289
+      ],
+      "excluded_author_nums": [],
+      "catalytic_triad": {
+        "S": 160,
+        "D": 206,
+        "H": 237
+      },
+      "oxyanion_hole": [],
+      "topt_c": null,
+      "tm_c": null,
+      "verified": true,
+      "provenance": [
+        "NATURE V. 604 662 2022, PMID 35478237, doi:10.1038/s41586-022-04599-z -- this structure's own primary citation, read from its JRNL records.",
+        "Catalytic triad located by global alignment to 6EQE and then TYPE-CHECKED against this structure's own ATOM records: D206, H237, S160. See scripts/curate_scaffolds.py."
+      ],
+      "notes": "Five benchmark substitutions in one deposited structure. Resolution 1.44 ANGSTROMS. 98.1% identical to 6EQE chain A over the aligned region. Author numbering 29-289, 261 resolved CA. SEQRES holds 292 residues at offset 7 with no resolved tag residues to exclude."
+    },
+    {
+      "id": "ispetase_wt_alt",
+      "display_name": "IsPETase (wild type, alternative numbering)",
+      "organism": "Ideonella sakaiensis 201-F6",
+      "uniprot": "A0A0K8P6T7",
+      "pdb_id": "8GU5",
+      "pdb_path": "data/structures/8gu5.pdb",
+      "chain": "A",
+      "pdb_sha256": "676594d8b72b8db8915a905c12621b9782ab8ea20cbb9fbeb5e69e01df193443",
+      "author_offset": 0,
+      "seqres_offset": 1,
+      "esm_span": [
+        3,
+        264
+      ],
+      "structure_coverage": [
+        3,
+        264
+      ],
+      "excluded_author_nums": [
+        2
+      ],
+      "catalytic_triad": {
+        "S": 134,
+        "D": 180,
+        "H": 211
+      },
+      "oxyanion_hole": [],
+      "topt_c": null,
+      "tm_c": null,
+      "verified": true,
+      "provenance": [
+        "NAT COMMUN V. 13 7138 2022, PMID 36414665, doi:10.1038/s41467-022-34908-z -- this structure's own primary citation, read from its JRNL records.",
+        "Catalytic triad located by global alignment to 6EQE and then TYPE-CHECKED against this structure's own ATOM records: D180, H211, S134. See scripts/curate_scaffolds.py."
+      ],
+      "notes": "THE SAME PROTEIN AS 6EQE UNDER DIFFERENT AUTHOR NUMBERING - its triad is S134/D180/H211, not S160/D206/H237. Kept deliberately: it is the cheapest demonstration that the numbering map is authoritative and that nothing here assumes a residue number means the same thing twice. Resolution 2.02 ANGSTROMS. 99.6% identical to 6EQE chain A over the aligned region. Author numbering 2-264, 263 resolved CA. SEQRES holds 272 residues at offset 1; 1 resolved residues fall outside the protein core (purification tag) and are excluded from scoring."
     }
-  ],
-  "schema_version": "1"
+  ]
 }

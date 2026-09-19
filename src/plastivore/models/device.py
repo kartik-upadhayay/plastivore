@@ -81,6 +81,27 @@ def cuda_status() -> dict[str, Any]:
     try:
         if not torch.cuda.is_available():
             return {"available": False, "reason": "torch.cuda.is_available() is False"}
+        # `is_available()` IS NOT ENOUGH, and the case that proves it is the
+        # rehearsal this project requires.
+        #
+        # With `CUDA_VISIBLE_DEVICES=""` torch reports is_available() TRUE and
+        # device_count() ZERO. That is the worst pair: the ladder would report
+        # a healthy GPU, name it, and then fail on first use. It also means the
+        # CPU rehearsal would have run on the GPU and nobody would have
+        # noticed until the venue.
+        #
+        # `CUDA_VISIBLE_DEVICES=-1` gives a clean False, but the fix does not
+        # belong in the instructions - it belongs here, where the ladder is
+        # supposed to never degrade silently.
+        if torch.cuda.device_count() < 1:
+            return {
+                "available": False,
+                "reason": (
+                    "torch.cuda.is_available() is True but device_count() is "
+                    "0 - CUDA_VISIBLE_DEVICES hides every device. Treating "
+                    "this as no GPU, which is what it is."
+                ),
+            }
         free, total = torch.cuda.mem_get_info()
         return {
             "available": True,

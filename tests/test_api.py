@@ -160,7 +160,10 @@ def test_scaffolds(server):
     _srv, port, _state = server
     status, body, _h = call(port, "GET", "/api/scaffolds")
     assert status == 200
-    assert [s["id"] for s in body["scaffolds"]] == ["ispetase_wt"]
+    ids = [s["id"] for s in body["scaffolds"]]
+    # Phase 8 grew the library; the reference has to still be in it.
+    assert "ispetase_wt" in ids
+    assert 6 <= len(ids) <= 8, ids
 
     status, one, _h = call(port, "GET", "/api/scaffolds/ispetase_wt")
     assert status == 200

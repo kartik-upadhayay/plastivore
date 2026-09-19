@@ -1,269 +1,184 @@
-# DEMO SCRIPT
+# DEMO SCRIPT AND FALLBACK LADDER
 
-**[Phase 8]** — the beats and the fallback ladder are settled. **Every number
-in the narration is filled in from the actual gate run**, and the script is
-rehearsed twice: once with wifi physically off, once with
-`CUDA_VISIBLE_DEVICES=""`.
+Everything here assumes the wifi is off and `scripts/preflight.py` printed
+**READY**. If it did not, work the problem list it printed — it names the fix
+for each line.
 
-Placeholders below are written as `<<from the run>>`. **A placeholder that
-survives to the demo is a fabrication.** Do not fill one in from the mockups,
-from this document, or from memory.
-
-**No timings appear here, deliberately.** Beats are ordered, not timed — the
-ordering is also the cut order, so if the slot is short, drop from the bottom.
-Beats 1-5 are the demo; 6-8 are there if there is room.
-
----
-
-## Before the room
-
-Run, in order:
-
-```powershell
-powercfg /getactivescheme          # High Performance, on mains
-.venv\Scripts\python.exe scripts\preflight.py ; $LASTEXITCODE
-.\run.ps1
+```
+set HF_HUB_OFFLINE=1
+python scripts/preflight.py
+python -m plastivore.serve
 ```
 
-Then: gate already run and green-or-honest on screen, browser at 100% zoom,
-notifications off, one browser window, no terminal visible behind it. Wifi may
-be off — it makes no difference, and being seen to have it off is worth
-something.
+Open <http://127.0.0.1:8765/>.
 
 ---
 
-## Beat 1 — The problem, in one breath
+## The argument, in the order the screens make it
 
-Panipat is the world's largest textile recycling hub — roughly 6,400 MSMEs,
-about 4,000 t/day — and it recycles **mechanically**: shredding fabric into
-low-grade shoddy yarn.
+The running order is not the order the work was done in. It is the order that
+survives cross-examination: **the test comes before the output.**
 
-**<1%** of clothing is recycled back into clothing (Ellen MacArthur
-Foundation). **98%** of recycled polyester comes from bottles, not clothes
-(Textile Exchange 2025).
+### 1 — Landing
 
-The reason is chemistry, not effort: mechanical recycling cannot recover
-polyester from **dyed, cotton-blended, high-crystallinity** fabric. Enzymatic
-depolymerisation is the only route back to virgin-grade monomer — and today's
-best enzymes were engineered for **clean bottle flake**.
+Say what the problem is, and let the page say the rest. The band below *How it
+works* is a schematic of chains being cleaved, and it is labelled as one.
 
-*If asked about Carbios:* they do **not** operate a commercial enzymatic plant.
-Longlaville, 50,000 t/yr, is pre-construction; financial close slipped past
-September 2026; production is targeted for **H1 2028**; roughly 50% of capacity
-is pre-sold.
+> "India generates 7.8 Mt of textile waste a year. Under 1% of clothing is
+> recycled back into clothing. Polyester is the majority of it, and mechanical
+> recycling degrades the fibre every pass."
 
----
+**Do not** claim anything has been made. The word to use is *hypothesis*.
 
-## Beat 2 — The validation gate, first
+### 2 — Validation, BEFORE the design screen
 
-**Open on the gate panel, before showing a single prediction.** This is the
-whole argument of the demo and it is deliberately not saved for the end.
+This is the one deliberate move in the whole demo. Go to **Validation**
+first, not Results.
 
-> "Before I show you anything this thing designed, here is the test it had to
-> pass. These are mutations other people published and measured. The question
-> is whether our scoring ranks them above random mutations **at the same
-> positions** — which controls for the fact that known-good mutations tend to
-> sit at generally tolerant positions."
+> "Before I show you a prediction, here is the test the method had to pass to
+> be allowed to make one. The benchmark is 29 published variants, frozen
+> before the scoring code existed — that's provable from the commit ancestry,
+> not from a date. T is 81.75 against a null of exactly 50, and the null is 50
+> **by construction**: T is a within-position percentile, so a random
+> substitution averages 50 without my having to argue for a null model."
 
-Point at, in this order:
+Then, unprompted, show the failure:
 
-1. The **histogram** — the baseline distribution with the observed mean as a
-   vertical rule. *"You can judge this by eye. That is the point."*
-2. **Both baselines**, position-matched and global: `<<from the run>>`
-3. The **permutation p** with its method label: `<<from the run>>`
-4. **AUROC** — `<<from the run>>` — *"which is only meaningful because the
-   benchmark contains deliberate negatives: the three catalytic-triad
-   knockouts. A benchmark of only positives can measure recall but it cannot
-   measure discrimination."*
-5. The **generated power note** — *"generated from the data, so it cannot go
-   stale."*
-6. The **verdict chip**: `<<PASS | FAIL | INCONCLUSIVE>>`
+> "The stability proxy **fails its own validation**. Sign agreement on
+> thermostability is 50.0% — chance. It is reported as NOT SUPPORTED on this
+> screen and in every export, and any ranking that leans on it inherits that."
 
-### If the verdict is FAIL or INCONCLUSIVE
+Volunteering the failure is the strongest thing in the demo. A judge who finds
+it themselves has caught you; a judge who is handed it is being shown the
+standard you hold yourself to.
 
-**Say so plainly and keep going. This is rehearsed, not improvised.**
+### 3 — Feedstock, and the gate that is real
 
-> "It did not pass. That is a real result and I am showing it to you rather
-> than hiding it. The concept note predicted this as a possible outcome: it
-> says evolutionary priors may not transfer to engineered thermostability,
-> because the mutations that make these enzymes industrially useful are not the
-> mutations evolution was selecting for. What you are looking at is that
-> hypothesis being tested and, here, not supported at this benchmark size.
->
-> And notice what the app does about it —"
+Move a slider. Press **Run PLASTIVORE**. It lands on Results.
 
-**Show the lock.** The design panel is locked and `POST /api/design` returns
-409. *"It will not show you a novel prediction without a gate behind it. That
-is enforced in the API, not in the interface."*
+If asked whether the gate is real:
 
-A tested hypothesis that failed, presented with the method that tested it, is a
-stronger position than an untested claim that succeeded. **Do not apologise for
-it.**
+> "It is an API invariant, not a UI convention. `POST /api/design` returns
+> **409** without a token the server minted, and the browser cannot mint one."
 
----
+**Rehearse demonstrating the lock once.** Start the server with `--no-gate`
+and press Run: the design screen says it is locked and explains why.
 
-## Beat 3 — The freeze proof
+### 4 — Results: why this one
 
-> "The obvious objection is that I tuned the benchmark until it passed. So the
-> benchmark was frozen before any scoring code existed, and you can check that
-> on this laptop right now."
+The why-block is generated from the payload, so it cannot drift from the table
+under it. The points to make:
 
-Show the sha256 in the panel, then **hand over the keyboard** if they want it:
+- **Nothing dominates it.** Front 1 of a real non-dominated sort over ~6,000
+  candidates, with the dominated cloud drawn behind it.
+- **It is the knee**, and that is the whole selection rule: the best available
+  compromise, not the best score on either axis. It is the ringed point.
+- **What it does not say.** It is a ranking, not a measurement.
 
-```powershell
-git log --diff-filter=A -- data/benchmark/known_variants.v1.jsonl
-git ls-tree -r --name-only benchmark-frozen-v1 | Select-String "score/|enrichment"
-```
+Then the panel a judge will otherwise find on their own:
 
-The first shows when the benchmark entered the repository. **The second returns
-nothing** — no scorer existed in the tree at that commit.
+> "Three of the six inputs **cannot** change which variant wins. pH, particle
+> size and polyester fraction multiply every candidate's score by the same
+> number, so they change how much you recover, not which variant recovers it.
+> The model has no per-variant pH chemistry and I have not invented one.
+> **Temperature** is the one that moves the answer — watch."
 
-*Offering the keyboard is the move.* An invitation to falsify is worth more than
-any claim.
+Move temperature from 35 °C to 65 °C. The lead changes.
+
+### 5 — Impact
+
+Every carbon figure is an interval and there is no midpoint anywhere, by
+construction. The tornado shows which parameter owns the spread.
+
+### 6 — Order sheet
+
+End here. Build it, and show that the preview is the real first rows of the
+real file, that the manifest pins both structure and sequence hashes, and that
+every FASTA record carries its own "not validated" line.
+
+> "This is the artefact. It is a prioritised hypothesis list a lab could act
+> on, and every file in it says so without needing me standing next to it."
 
 ---
 
-## Beat 4 — Live design, and the slider
+## The fallback ladder
 
-Now the feedstock panel. Load the **Panipat** preset — dyed, blended,
-high-crystallinity. *"This is the actual waste stream, not bottle flake."*
+Take the highest rung that still works. **Never improvise downward in
+silence** — say which rung you are on.
 
-Run it. Talk over the pipeline-stage strip while it runs.
-
-Then the shortlist: full sequences, mutated positions, `pareto_rank`, min CA-CA
-distance to the triad, and the CO2e **interval**.
-
-Point out the **vetoed row**: *"`<<n>>` candidates vetoed: catalytic residue.
-The model proposed mutating the catalytic serine. That would kill the enzyme, so
-it is hard-vetoed — and I show you the count rather than hiding the filter."*
-
-**Then move a slider.** Crystallinity, or process temperature.
-
-> "Watch the front move, and watch the millisecond counter."
-
-Then — and this is the beat that answers the question they are all thinking:
-
-> "Set it back. The ranking returns. But the timing is slightly different,
-> because nothing is memoised. **Identical timings would mean a lookup table.**"
-
----
-
-## Beat 5 — "Is it hardcoded?"
-
-**The answer is a button.** Point at the header chips —
-`LAYER A — CACHED (<<n>> entries)` and `LAYER B — LIVE · <<n>> ms`.
-
-> "I cache one thing, and I will show you exactly what: the language model's
-> forward pass over a fixed sequence. That is a pure function — same sequence,
-> same weights, same answer, every time. Nothing that depends on your input is
-> cached. Ever.
->
-> And you do not have to take my word for it."
-
-**Click "Recompute from scratch."** Purge, recompute live on the GPU, report
-`max_abs_delta` against the stated tolerance, then the ranking reappears
-**unchanged**.
-
-> "Recomputing proves something ran. The ranking coming back **unchanged**
-> proves the cache was telling the truth. That is the stronger claim."
-
-*If asked why not exact:* fp16 GPU reductions are not bit-deterministic under
-all conditions, so a tolerance is the honest claim. Bit-identity is claimed in
-exactly one place — the ProteinMPNN parity test, where it was measured at
-`max abs delta = 0.0`.
-
----
-
-## Beat 6 — Paste an unseen sequence
-
-**Invite them to paste something.** A live ESM-2 scan runs offline in about
-7 s with SSE progress.
-
-Three things that will happen, all handled:
-
-- **No structure** → the MPNN axis greys out **with the reason on hover**. Not
-  silently absent.
-- **A known scaffold** → *"that is IsPETase, I already have it"* — rather than
-  faking a wait.
-- **Something irrelevant** (lysozyme) → it runs happily, then reports **"no
-  catalytic triad annotated"**.
-
-*If it is slow:* say the number out loud before it finishes. A stated
-expectation is not a delay.
-
----
-
-## Beat 7 — Carbon, as intervals
-
-Read the callout aloud rather than skipping past it:
-
-> *"Scenario model conditioned on the shortlist. Modelled, not measured. No
-> wet-lab validation."*
-
-Then the intervals: **380–1,420 kg CO2e/t**, **40,000–280,000 t CO2e/yr**.
-
-> "Never a midpoint. The virgin polyester footprint is a published range,
-> 2.2 to 6.5 kg CO2e per kg — so the output is a range. The `Interval` type in
-> the code has no midpoint property, so no template can invent one."
-
-Sensitivity: *"and here is what the conclusion actually rests on."*
-Assumptions render in **amber**: *"those are assumptions, not citations, and
-they are coloured differently on purpose."*
-
----
-
-## Beat 8 — The artefact
-
-The order sheet: CSV, FASTA, `run_manifest.json`. First three CSV rows rendered
-inline so it is visibly real.
-
-> "A prioritised hypothesis list a lab could act on the same day. Not a
-> validated result — a ranked set of hypotheses with the reasoning attached.
-> The manifest carries the caveats, so they travel with the file."
-
----
-
-## Questions to have answers ready for
-
-| Question | Answer |
-|---|---|
-| **"Which force field?"** | None. It is a burial-weighted structure-conditioned log-likelihood, in **arbitrary units**, and its only quantitative claim is sign-agreement on the benchmark. **Never say ddG or kcal/mol.** |
-| **"Is ProteinMPNN measuring activity?"** | No. **Designability given structure.** It is a proxy and is labelled as one. |
-| **"n = 5 in your dry run?"** | Correct, and it is a direction, not a significance test. The gate is what carries the statistical claim, at `<<n>>` entries with negatives. |
-| **"Did you predict the structures?"** | No. **Experimentally solved PDB structures only.** |
-| **"How do you know the mutations are at the right residues?"** | Author numbering parsed from the PDB and asserted, including a type-check on the triad. Aligning to UniProt was tried and **silently gave 10.6% identity** on 6EQE because of a C-terminal tag remnant. Raises `NumberingMismatch` naming every disagreeing position. |
-| **"Could you have cached the answers?"** | Beat 5. Offer the button. |
-| **"Have you tested any of this in a lab?"** | **No, and the app says so everywhere.** Prioritised hypothesis list. |
-| **"Why not a single score?"** | It would impose our weighting and hide the trade-off. The front hands the operating point to you. |
-| **"Why does it look like that?"** | Design tokens are shared with the submitted concept note. Every image is rendered from PDB coordinates or drawn as SVG — no stock photography anywhere. |
-
----
-
-## Fallback ladder
-
-Rehearsed in order. Each rung is a step down, and **each one is announced, not
-hidden.**
-
-| # | Failure | Response |
+| # | Failure | What to do |
 |---|---|---|
-| 1 | GPU OOM or unavailable | Device ladder drops to CPU **with a red banner**. Say it: *"that is running on CPU now, which is why it is slower."* Slower is fine; silent is not. |
-| 2 | WebGL / 3D viewer fails | **The SVG sequence track stands in.** Built first for exactly this reason. Keep talking; most of the audience will not notice a substitution. |
-| 3 | Live scan hangs | Cancel. Fall back to a cached scaffold and **say** it is cached — the header chip already says so. |
-| 4 | Server will not start | `scripts\preflight.py` first; read its problem list aloud. It is designed to print a list, not a stack trace. |
-| 5 | Browser unusable | The CLI does the whole spine: `python -m plastivore.cli design ...` and `... gate --report`. Less pretty; identical numbers. |
-| 6 | Laptop dead | Pre-rendered PNG stills and the submitted concept note. **Say plainly that this is a fallback and the software exists** — do not narrate stills as if they were live. |
-
-**The rule across all six rungs:** announce the degradation. A judge who is told
-the demo is on CPU sees an honest engineer. A judge who works it out
-unassisted sees something else.
+| 1 | GPU busy or under 3 GiB free | Nothing. The ladder drops the batch size on its own and the banner says so. |
+| 2 | No CUDA at all | Nothing. Layer A is cached for **both** fp16 and fp32, so the CPU path is a cache hit, not a recompute. Preflight confirms this per device. |
+| 3 | 3Dmol / WebGL will not start | The SVG sequence track is already on the screen and carries the same information. Say so and continue. |
+| 4 | A structure will not render | Results and the trade-off plot are unaffected; the argument does not depend on the picture. |
+| 5 | The gate FAILS on the day | **Demonstrate it.** The design path locks and the screen explains why. A tested method that failed, shown with its test, is a stronger position than an untested one that passed. |
+| 6 | The server will not start | `python -m plastivore.cli design --report` prints the whole run to the terminal, gate included. |
+| 7 | The laptop will not boot | The exported bundle in `var/exports/` is three files that stand alone. The manifest carries the caveats. |
 
 ---
 
-## The one thing not to do
+## The two rehearsals, and what each is really for
 
-Do not claim a number that is not on the screen. Every figure in this script is
-either from `memory/PROJECT.md` (already fact-checked, cited as-is) or
-`<<from the run>>`.
+Run both. They fail differently.
 
-**If the gate failed, say it failed.** That is the whole reason the gate is the
-first beat rather than the last.
+### Wifi physically off
+
+Not "disconnected in software" — **off**. This catches a font, a script or a
+model weight that was being fetched without anyone noticing, because with the
+network up a fetch succeeds and is invisible.
+
+```
+python scripts/preflight.py --offline
+```
+
+`--offline` fails if the network is reachable, so it cannot pass by accident.
+
+### `CUDA_VISIBLE_DEVICES=-1`
+
+Use `-1`, not `""`.
+
+With an empty string, torch reports `is_available()` **True** and
+`device_count()` **0** — the worst possible pair, because code that trusts
+`is_available()` proceeds and then fails on first use. `device.py` now treats
+that combination as "no GPU", so either form is safe, but `-1` is the one that
+is unambiguous at the shell.
+
+```
+set CUDA_VISIBLE_DEVICES=-1
+python scripts/preflight.py
+```
+
+What this rehearsal is really testing is **the cache, not the code**. `dtype`
+is part of the Layer A cache key on purpose — fp16 and fp32 are different
+computations and pretending otherwise would make the cache lie — so a store
+warmed only on the GPU is a *miss* on the CPU path. The first CPU run
+recomputes ESM-2 and the scores shift in the fourth decimal.
+
+Preflight checks the key the demo will actually look up, so it says READY only
+when the device in front of you is warm.
+
+---
+
+## Questions worth having an answer ready for
+
+**"Have you made any of these?"**
+No. Nothing here has been expressed, purified or assayed. It is a prioritised
+hypothesis list, and every screen and every exported file says so.
+
+**"Why does the same mutation appear in every recommendation?"**
+Because combination scores are the additive sum of per-substitution
+log-ratios, and K253Y is the single highest-scoring substitution. Any
+high-likelihood combination contains it. That additivity bias is stated in the
+caveats: the sum is the correct additive estimate of the joint log-likelihood
+ratio, and it carries no penalty for mutational load, which is real.
+
+**"Is ProteinMPNN telling you about activity?"**
+No. It measures designability given the structure. It is used as a stand-in
+for thermostability and that stand-in **fails its own validation** on this
+benchmark.
+
+**"How do I know the benchmark was not chosen to fit?"**
+Commit ancestry. The benchmark file is an ancestor of the first commit that
+contains any scoring code, and the `git log --diff-filter=A` command that
+proves it is printed on the Validation screen to run on this laptop.
