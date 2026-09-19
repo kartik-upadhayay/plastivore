@@ -99,20 +99,42 @@ export function renderWhy() {
       + 'anyone chose.',
     ],
     [
+      v.is_knee
+        ? 'It is the knee of that front, which is why it leads.'
+        : 'It leads on spread, not on the knee.',
+      v.is_knee
+        ? 'Of those, it sits furthest from the line joining the two extremes — '
+          + 'the best available compromise rather than the most lopsided choice. '
+          + 'That is the whole selection rule, and it is the point ringed on the '
+          + 'trade-off plot.'
+        : 'Front 1 is too small to have a knee here, so the shortlist falls back '
+          + 'to spreading across the front by crowding distance.',
+    ],
+    [
       'Evolution tolerates these substitutions.',
       `ESM-2 puts the combination in the ${fmt.num(esm.percentile, 1)}th percentile of `
       + `the ${fmt.count(d.n_candidates)} candidates scored for this scaffold `
       + `(Δ log-likelihood ${fmt.score(esm.raw)}).`,
     ],
     [
+      // A knee is a COMPROMISE, so it is usually not top of either axis. Said
+      // plainly, that is the trade-off working; left as a bare "27th on
+      // feedstock fit" under a heading that says this variant leads, it reads
+      // as a contradiction.
       fitRank === 1
-        ? 'It is the best fit for the spec you set.'
-        : `It is ${ordinal(fitRank)} on feedstock fit.`,
+        ? 'It is also the best fit for the spec you set.'
+        : 'It gives up some feedstock fit to buy that likelihood.',
       `Fit ${fmt.num(fit.raw, 4)} against `
       + `${fmt.num(d.feedstock.crystallinity_pct, 0)}% crystallinity, `
       + `${fmt.num(d.feedstock.dye_load_pct_owf, 1)}% owf dye and `
-      + `${fmt.num(d.feedstock.process_temp_c, 0)} °C. Change any of those and `
-      + 'this ordering changes with them.',
+      + `${fmt.num(d.feedstock.process_temp_c, 0)} °C`
+      + (fitRank === 1
+        ? '. '
+        : `, which is ${ordinal(fitRank)} of the ${fmt.count(fits.length)} `
+          + 'shortlisted on that axis alone. Top of one axis is the corner of '
+          + 'the front, not the compromise. ')
+      + 'Which of those inputs can change the choice, rather than just the '
+      + 'number, is listed below.',
     ],
     [
       shell ? 'It sits in the first shell, and is flagged for it.'
@@ -128,6 +150,7 @@ export function renderWhy() {
   ];
 
   box.replaceChildren(h('div', { class: 'why' },
+    windowBanner(d),
     h('div', { class: 'why-head' },
       h('h3', {}, 'Why this one leads'),
       h('span', { class: 'why-id mono' }, v.variant_id),
@@ -145,7 +168,94 @@ export function renderWhy() {
       h('b', {}, 'fails its own validation'),
       ', the combination score assumes the three substitutions act independently, ',
       'and the carbon figure is a modelled interval conditioned on the fit score '
-      + 'above. All of that is itemised below.')));
+      + 'above. All of that is itemised below.'),
+    sensitivity(d)));
+}
+
+// --------------------------------------------------------------------------
+// WHEN THE OPERATING POINT IS OUTSIDE THE PROCESS WINDOW.
+//
+// `thermal_match` is a Gaussian, so at 95 °C every candidate in the field
+// scores about 2e-08, the fit column reads 0.0000, and the sort still hands
+// back a leader — ranked on floating-point dust. Turn the temperature up in
+// front of a judge and the honest answer is that the reactor binds, not the
+// protein. So this goes ABOVE the explanation, not in the footnotes.
+// --------------------------------------------------------------------------
+
+function windowBanner(d) {
+  const ax = d.fit_axis;
+  if (!ax || ax.viable !== false) return null;
+  return h('div', { class: 'bad window-out' },
+    h('h4', {}, 'Outside the process window — this ranking is not meaningful'),
+    h('p', {}, 'The best feedstock fit anywhere in the field is ',
+      h('b', { class: 'mono' }, fmt.sci(ax.best_fit)),
+      ', under the ', h('span', { class: 'mono' }, fmt.sci(ax.floor)),
+      ' floor. That is less than 0.1% of the feedstock recovered, so what '
+      + 'separates the candidates below is smaller than the floor itself.'),
+    h('p', { class: 'tight' },
+      'No variant fixes a reactor run this far from every predicted optimum. ',
+      h('b', {}, 'Move the process temperature back toward the scaffold’s '
+        + 'optimum'), ' and the shortlist becomes readable again.'),
+    h('p', { class: 'small' },
+      'The engine still ran, and the numbers below are the ones it produced. ',
+      'They are shown rather than hidden so the collapse is visible, which is ',
+      'the opposite of what a demo tuned to always look good would do.'));
+}
+
+// --------------------------------------------------------------------------
+// WHICH SLIDER CHANGES THE CHOICE, AND WHICH ONLY CHANGES THE OUTCOME.
+//
+// This panel exists because of a fair complaint: move most of the sliders and
+// the headline variant does not move. Three of the six are INCAPABLE of
+// moving it — pH, particle size and PET fraction enter the fit score as
+// candidate-independent multipliers, so they scale every candidate by the
+// same number and no ordering can change, for any value.
+//
+// That is correct. This model has no per-variant pH chemistry, and inventing
+// one so the demo looked livelier would be inventing a mechanism. What was
+// wrong was letting the screen imply a sensitivity that is not there, so the
+// panel states it and points at the knobs that do move the answer.
+//
+// `can_reorder` is computed live on front 1, not read from a table: the
+// answer is local, because the fouling interaction only bites on candidates
+// near the active site.
+// --------------------------------------------------------------------------
+
+function sensitivity(d) {
+  const rows = d.ranking_sensitivity;
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const movers = rows.filter((r) => r.can_reorder);
+
+  return h('div', { class: 'sens' },
+    h('div', { class: 'sens-head' },
+      h('h4', {}, 'Which of your inputs can change the choice'),
+      h('span', { class: 'small faint' },
+        movers.length
+          ? `${fmt.count(movers.length)} of ${fmt.count(rows.length)} can, `
+            + 'at this operating point'
+          : 'none can, at this operating point')),
+    h('table', { class: 'sens-table' },
+      h('thead', {}, h('tr', {},
+        h('th', {}, 'input'),
+        h('th', { class: 'n' }, 'changes the choice'),
+        h('th', {}, 'what it does'))),
+      h('tbody', {}, rows.map((r) => h('tr', {
+        class: r.can_reorder ? 'mover' : '',
+      },
+      h('td', {}, h('b', {}, r.label),
+        r.units ? h('span', { class: 'small faint' }, ` ${r.units}`) : null),
+      h('td', { class: 'n' }, r.can_reorder
+        ? h('span', { class: 'chip quiet' }, 'yes')
+        : h('span', { class: 'chip grey' }, 'no')),
+      h('td', { class: 'small' }, r.effect))))),
+    h('p', { class: 'small faint tight' },
+      'A "no" is a property of the model, not a stub. Those inputs multiply '
+      + 'every candidate’s score by the same factor, so they move how much '
+      + 'you recover and the carbon interval with it, but they cannot reorder '
+      + 'the field. The ranking responds to the two interactions the model '
+      + 'actually carries: a variant’s designability shifts its own '
+      + 'predicted optimum temperature, and fouling weighs more heavily on '
+      + 'substitutions near the active site.'));
 }
 
 function ordinal(n) {

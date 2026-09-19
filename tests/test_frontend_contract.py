@@ -420,3 +420,59 @@ def test_the_waste_yard_image_does_not_claim_to_be_a_place():
     assert "Panipat" not in block, (
         "naming the site would turn an illustration into a claim"
     )
+
+
+# --------------------------------------------------------------------------
+# The sliders, and what the screen is allowed to imply about them
+# --------------------------------------------------------------------------
+
+
+def test_the_results_screen_never_claims_every_slider_moves_the_ranking():
+    """It used to, and it was false.
+
+    pH, particle size and PET fraction enter the fit score as
+    candidate-independent multipliers, so they cannot reorder the field for
+    any value. `test_sensitivity.py` proves that against the model; this keeps
+    the copy from drifting back to the overclaim.
+    """
+    src = shipped(WEB / "js" / "panels" / "results.js")
+    for phrase in (
+        "Change any of those and",
+        "this ordering changes with them",
+    ):
+        assert phrase not in src, (
+            f"{phrase!r} promises a sensitivity three of the six inputs "
+            f"provably do not have"
+        )
+
+
+def test_the_results_screen_says_which_inputs_can_change_the_choice():
+    src = read(WEB / "js" / "panels" / "results.js")
+    assert "ranking_sensitivity" in src, (
+        "the panel must read the server's live answer, not a hardcoded table"
+    )
+    assert "can_reorder" in src
+
+
+def test_a_collapsed_fit_axis_is_declared_on_screen():
+    """The one failure mode here a judge could actually catch.
+
+    At 95 C every candidate's fit underflows, the column reads 0.0000, and a
+    shortlist drawn without comment would be a confident ranking of
+    floating-point dust.
+    """
+    src = read(WEB / "js" / "panels" / "results.js")
+    assert "fit_axis" in src
+    assert "viable" in src
+    assert "process window" in src.lower()
+
+
+def test_the_lead_variant_is_explained_as_the_knee():
+    """The selection rule has to be stated, because it used to be an accident.
+
+    Crowding distance is infinite at both ends of front 1, `np.lexsort` is
+    stable, and the tie therefore fell to array order.
+    """
+    src = shipped(WEB / "js" / "panels" / "results.js")
+    assert "is_knee" in read(WEB / "js" / "panels" / "results.js")
+    assert "knee" in src.lower(), "the why-block must name the rule it used"

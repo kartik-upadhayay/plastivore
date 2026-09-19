@@ -518,6 +518,16 @@ class Router:
                     "n_fronts": out["pareto"].n_fronts,
                     "front1_size": int(out["pareto"].front1_indices.size),
                 },
+                # Whether the fit axis carries any information at this
+                # operating point. A Gaussian thermal term underflows, and a
+                # confident leader on a collapsed axis is the most falsifiable
+                # thing this app could show.
+                "fit_axis": out["fit_axis"],
+                # Which sliders can change the CHOICE, and which only change
+                # the OUTCOME. Three of the six factor straight out of the
+                # comparison, and the panel says so rather than letting the
+                # screen imply a sensitivity the model does not have.
+                "ranking_sensitivity": out["ranking_sensitivity"],
                 "layer_b_ms": out["layer_b_ms"],
                 "stage_ms": out["stage_ms"],
                 "caveats": caveats,

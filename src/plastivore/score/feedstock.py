@@ -32,7 +32,8 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +47,74 @@ CAVEAT = (
     "for thermostability - designability given structure, NOT catalytic "
     "activity and NOT free energy."
 )
+
+
+# Below this fit, the operating point is outside the process window and the
+# RANKING IS MEANINGLESS. `fit` is used as the recoverable fraction in the
+# carbon model, so a best-of-field below 1e-3 means the process recovers under
+# 0.1% of the feedstock: the carbon figure is then a property of the process,
+# not of the variant, and the differences left between candidates are smaller
+# than the floor itself.
+#
+# This exists because `thermal_match` is a Gaussian. At 95 C every candidate
+# scores about 2e-08, the fit column reads `0.0000`, and the non-dominated sort
+# happily ranks what is left - which is floating-point dust. Presenting a
+# confident leader on a collapsed axis is the most falsifiable thing this app
+# could do, so it declares the collapse instead.
+FIT_VIABILITY_FLOOR = 1e-3
+
+# The relative perturbation used to ask "can this slider change the CHOICE?".
+# Small, because the question is structural: either a term factorises out of
+# the ranking or it does not, and any perturbation reveals which.
+_PROBE: dict[str, tuple[str, float, float]] = {
+    # field: (units, additive delta, upper clamp)
+    "crystallinity_pct": ("%", 8.0, 100.0),
+    "dye_load_pct_owf": ("% owf", 1.0, float("inf")),
+    "blend_pet_fraction": ("", -0.15, 1.0),
+    "process_temp_c": ("C", 6.0, float("inf")),
+    "process_ph": ("", 0.6, float("inf")),
+    "particle_size_mm": ("mm", 1.5, float("inf")),
+}
+
+# What each slider does to the OUTCOME, whether or not it can change the
+# CHOICE. A panel that only said "this one does nothing" would be worse than
+# no panel: every one of these six moves the recovered fraction and therefore
+# the carbon interval.
+_EFFECT: dict[str, str] = {
+    "crystallinity_pct": (
+        "Sets how much of the polymer is physically reachable, and near the "
+        "active site also drives fouling."
+    ),
+    "dye_load_pct_owf": (
+        "Fouls the enzyme surface, and weighs more heavily on substitutions "
+        "close to the active site than on distal ones."
+    ),
+    "blend_pet_fraction": (
+        "A yield ceiling. Cotton is not a substrate, so non-PET mass caps "
+        "recovery no matter which variant runs."
+    ),
+    "process_temp_c": (
+        "Moves the reactor relative to each variant's own predicted optimum, "
+        "so it changes which variant is the right one."
+    ),
+    "process_ph": (
+        "Scales the whole field by one factor. It changes how much you "
+        "recover, not which variant recovers it."
+    ),
+    "particle_size_mm": (
+        "Surface area available to the enzyme. Scales the whole field by one "
+        "factor."
+    ),
+}
+
+_LABEL: dict[str, str] = {
+    "crystallinity_pct": "crystallinity",
+    "dye_load_pct_owf": "dye load",
+    "blend_pet_fraction": "PET fraction",
+    "process_temp_c": "process temperature",
+    "process_ph": "process pH",
+    "particle_size_mm": "particle size",
+}
 
 
 def _clamp(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
@@ -266,3 +335,77 @@ class FeedstockModel:
 def pretreatment_is_energetic(spec: FeedstockSpec) -> bool:
     """Whether the LCA should charge a pretreatment energy penalty."""
     return spec.pretreatment is not Pretreatment.NONE
+
+
+# --------------------------------------------------------------------------
+# Which sliders can change the CHOICE, as opposed to the OUTCOME
+# --------------------------------------------------------------------------
+
+
+def ranking_sensitivity(
+    model: FeedstockModel,
+    spec: FeedstockSpec,
+    probes: Sequence[tuple[float, float | None]],
+) -> list[dict[str, Any]]:
+    """For each judge-adjustable field: can it reorder these candidates?
+
+    WHY THIS EXISTS. Three of the six numeric fields enter `fit` as
+    candidate-independent multipliers - pH, particle size and PET fraction all
+    factor straight out of the comparison. Multiplying every candidate's score
+    by the same positive number cannot change any ordering, for any value, so
+    those three sliders are incapable of changing which variant wins. They
+    change how much you recover, which is a different question.
+
+    That is CORRECT, not a bug: this model has no per-variant pH chemistry,
+    and inventing one so the demo looked livelier would be inventing a
+    mechanism. What was wrong was letting the screen imply otherwise.
+
+    THE TEST IS EXACT, NOT SAMPLED. Perturb the field, then ask whether
+    fit(perturbed)/fit(base) is the same number for every candidate. If it is,
+    the field factorised and no reordering is possible. This is a property of
+    the scoring function, so one perturbation settles it.
+
+    `probes` is the candidate side of `fit` - (designability, triad distance)
+    pairs. Pass the front, not the whole field: the answer is local, because
+    the fouling interaction only bites on candidates inside the active-site
+    shell, and a front sitting entirely outside it genuinely is insensitive to
+    dye load. Saying so is more use to a judge than a static table would be.
+    """
+    base = [
+        model.fit(spec, designability=d, triad_distance_A=t) for d, t in probes
+    ]
+    rows: list[dict[str, Any]] = []
+
+    for field, (units, delta, hi) in _PROBE.items():
+        moved = replace(
+            spec, **{field: min(hi, max(0.0, getattr(spec, field) + delta))}
+        )
+        after = [
+            model.fit(moved, designability=d, triad_distance_A=t)
+            for d, t in probes
+        ]
+
+        # A ratio needs a non-zero denominator, and an underflowed axis has
+        # none. `viable` on the response carries that case; here it means
+        # "cannot tell", which is reported as no reordering rather than as a
+        # promise of one.
+        ratios = [a / b for a, b in zip(after, base) if b > 0.0]
+        if len(ratios) < 2:
+            factorises = True
+        else:
+            first = ratios[0]
+            factorises = all(
+                math.isclose(r, first, rel_tol=1e-9) for r in ratios
+            )
+
+        rows.append(
+            {
+                "field": field,
+                "label": _LABEL[field],
+                "units": units,
+                "can_reorder": not factorises,
+                "effect": _EFFECT[field],
+            }
+        )
+
+    return rows

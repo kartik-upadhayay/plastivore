@@ -37,7 +37,11 @@ from plastivore.score.combine import (
     generate_singles,
     variant_sequence,
 )
-from plastivore.score.feedstock import FeedstockModel
+from plastivore.score.feedstock import (
+    FIT_VIABILITY_FLOOR,
+    FeedstockModel,
+    ranking_sensitivity,
+)
 from plastivore.score.intrinsic import IntrinsicScorer
 from plastivore.score.pareto import pareto, select_top_k
 from plastivore.types import FeedstockSpec, Polymer, Pretreatment
@@ -217,6 +221,20 @@ def run_design(
 
     _stage("score against the feedstock")
 
+    # Is the fit axis carrying any information at all? A Gaussian thermal term
+    # underflows: at 95 C every candidate scores about 2e-08, the column reads
+    # 0.0000, and the sort below would still hand back a confident leader
+    # ranked on floating-point dust. The answer at that operating point is
+    # that the PROCESS WINDOW binds, not the protein.
+    all_fits = np.array([fit for _, fit in rows], dtype=np.float64)
+    best_fit = float(all_fits.max()) if all_fits.size else 0.0
+    fit_axis = {
+        "best_fit": best_fit,
+        "worst_fit": float(all_fits.min()) if all_fits.size else 0.0,
+        "floor": FIT_VIABILITY_FLOOR,
+        "viable": bool(best_fit >= FIT_VIABILITY_FLOOR),
+    }
+
     obj = np.array([[c.esm_score, fit] for c, fit in rows], dtype=np.float64)
     res = pareto(
         obj,
@@ -228,6 +246,20 @@ def run_design(
     )
     chosen = select_top_k(res, top_k)
     _stage("non-dominated sort")
+
+    # Which sliders can change the CHOICE, and which only change the OUTCOME.
+    # Probed on front 1 rather than on all 6,000 candidates: the answer is
+    # local, and front 1 is the set the ranking is actually decided among.
+    front1 = np.flatnonzero(res.ranks == res.ranks.min())
+    sensitivity = ranking_sensitivity(
+        fm,
+        spec,
+        [
+            (rows[i][0].mpnn_score, rows[i][0].min_triad_distance_A)
+            for i in front1
+        ],
+    )
+    _stage("ranking sensitivity")
 
     shortlist = []
     for rank_i, idx in enumerate(chosen, start=1):
@@ -261,6 +293,21 @@ def run_design(
     caveats = [
         "Computational predictions only. No wet-lab validation. This is a "
         "prioritised hypothesis list, not a result.",
+        *(
+            []
+            if fit_axis["viable"]
+            else [
+                f"OUTSIDE THE PROCESS WINDOW. The best feedstock fit in the "
+                f"whole field is {best_fit:.2e}, below the "
+                f"{FIT_VIABILITY_FLOOR:.0e} floor, so under 0.1% of the "
+                f"feedstock is recoverable at this operating point. The "
+                f"ranking below is NOT MEANINGFUL: the differences left "
+                f"between candidates are smaller than the floor, and no "
+                f"variant fixes a reactor run this far from every predicted "
+                f"optimum. Move the process temperature back toward the "
+                f"scaffold's optimum before reading the shortlist."
+            ]
+        ),
         "ESM-2 masked marginals measure evolutionary likelihood, not activity.",
         "ProteinMPNN measures designability given structure, NOT catalytic "
         "activity. Phase 3 uses it as a stand-in for thermostability.",
@@ -312,6 +359,8 @@ def run_design(
         "vetoes": vetoes,
         "zones": zones,
         "objectives": obj,
+        "fit_axis": fit_axis,
+        "ranking_sensitivity": sensitivity,
         "intersection": len(intersection),
         "esm_positions": len(esm_positions),
         "mpnn_positions": len(mpnn_positions),
