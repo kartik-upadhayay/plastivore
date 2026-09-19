@@ -49,14 +49,23 @@ export function render() {
   panel.classList.toggle('failed', !passed);
   after.textContent = `criterion ${g.criterion_version} · ${fmt.count(g.benchmark_entry_count)} frozen entries`;
 
+  // The left column is the TEST, the right column is the BENCHMARK it was run
+  // against. Splitting them that way also balances the heights: the earlier
+  // arrangement left 774 px of white under the histogram, because a 14-row
+  // recovery list is far taller than two charts.
   fill('gate-body',
     headline(g, enr),
     h('div', { class: 'cols c-7-5' },
-      h('div', {}, enrichmentBars(enr), histogram(enr)),
+      h('div', {},
+        enrichmentBars(enr),
+        histogram(enr),
+        perEntryStrip(enr),
+        conditionsTable(g),
+        baselines(enr)),
       h('div', {}, recovered(enr), benchmarkComposition(g, enr), pullquote())),
     h('div', { class: 'cols c-1-1' },
-      h('div', {}, conditionsTable(g), baselines(enr)),
-      h('div', {}, discrimination(enr), ablation(enr))),
+      h('div', {}, discrimination(enr)),
+      h('div', {}, ablation(enr))),
     stability(g.stability_sign_agreement),
     powerNote(enr),
     enrichmentCaveats(enr),
@@ -181,6 +190,90 @@ function histogram(enr) {
 }
 
 // --------------------------------------------------------------------------
+// Every benchmark mutation as one dot, against the null it had to beat.
+//
+// The recovery table beside this gives the same fourteen numbers. This gives
+// them as a picture, which is the thing the demo actually asks a judge to do:
+// look at where the dots sit relative to the band and decide for yourself.
+// --------------------------------------------------------------------------
+
+function perEntryStrip(enr) {
+  const pcts = enr.per_entry_percentile || [];
+  const labels = enr.entry_labels || [];
+  if (pcts.length < 2) return null;
+
+  const W = 660, H = 132, L = 8, R = 8, T = 30, B = 30;
+  const iw = W - L - R;
+  const x = (v) => L + (Math.max(0, Math.min(100, v)) / 100) * iw;
+  const mid = T + (H - T - B) / 2;
+
+  const band = [];
+  if (Number.isFinite(enr.null_mean) && Number.isFinite(enr.null_sd)) {
+    band.push(s('rect', {
+      x: x(enr.null_mean - enr.null_sd), y: T,
+      width: x(enr.null_mean + enr.null_sd) - x(enr.null_mean - enr.null_sd),
+      height: H - T - B, fill: 'var(--ink-faint)', 'fill-opacity': 0.13,
+    }));
+  }
+
+  const rules = [
+    [50, 'var(--ink-faint)', 'null = 50'],
+    [enr.critical_value, 'var(--amber)', 'pass threshold'],
+    [enr.t_observed, 'var(--accent)', 'mean of these dots'],
+  ].filter(([v]) => Number.isFinite(v)).flatMap(([v, colour, label], i) => [
+    s('line', {
+      x1: x(v), y1: T - 6, x2: x(v), y2: H - B + 4,
+      stroke: colour, 'stroke-width': v === enr.t_observed ? 2 : 1,
+      'stroke-dasharray': v === enr.t_observed ? '' : '3 3',
+    }),
+    s('text', {
+      class: 'tick', x: x(v), y: i === 1 ? T - 14 : T - 2,
+      'text-anchor': v > 80 ? 'end' : 'middle', fill: colour, text: label,
+    }),
+  ]);
+
+  // Vertical jitter is deterministic, not random: the same run must draw the
+  // same picture twice.
+  const dots = pcts.map((v, i) => {
+    const dy = ((i % 5) - 2) * 7.5;
+    const miss = v <= 50;
+    return s('circle', {
+      cx: x(v), cy: mid + dy, r: 4.4,
+      fill: miss ? 'var(--fail)' : 'var(--accent)',
+      'fill-opacity': miss ? 1 : 0.72,
+      stroke: '#fff', 'stroke-width': 1,
+    }, s('title', { text: `${labels[i] || ''}  ${fmt.num(v, 1)}th percentile` }));
+  });
+
+  const ticks = [0, 25, 50, 75, 100].map((v) => s('text', {
+    class: 'tick', x: x(v), y: H - 12,
+    'text-anchor': v === 0 ? 'start' : v === 100 ? 'end' : 'middle',
+    text: String(v),
+  }));
+
+  const misses = pcts.filter((v) => v <= 50).length;
+
+  return h('div', {},
+    h('h3', {}, 'Every benchmark mutation, as one dot'),
+    s('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img',
+      'aria-label': `${pcts.length} benchmark mutations plotted by percentile; `
+        + `${misses} at or below the median` },
+      band, rules, dots, ticks,
+      s('line', { class: 'axis', x1: L, y1: H - B + 4, x2: W - R, y2: H - B + 4 }),
+      s('text', { class: 'axlab', x: L, y: H - 1,
+        text: 'within-position percentile' })),
+    h('p', { class: 'small faint' },
+      'Shaded band is one standard deviation either side of the null mean. ',
+      misses
+        ? h('span', {},
+          h('b', { style: { color: 'var(--fail)' } },
+            `${fmt.count(misses)} of ${fmt.count(pcts.length)} fall at or below `
+            + 'the median'),
+          ' and are drawn in red rather than dropped.')
+        : 'Every one of them is above the median.'));
+}
+
+// --------------------------------------------------------------------------
 // Recovered known mutations. Named, one row each, including the miss.
 // --------------------------------------------------------------------------
 
@@ -193,10 +286,12 @@ function recovered(enr) {
   const rows = labels.map((label, i) => {
     const pct = pcts[i];
     const ok = pct > 50;
-    return h('div', { class: 'row' },
+    // The internal entry id (`ispetase-b07`) was on a second line here. It is
+    // bookkeeping, not something a judge needs, and it doubled the height of
+    // this list. It survives as the tooltip.
+    return h('div', { class: 'row', title: ids[i] || '' },
       h('span', { class: ok ? 'tick' : 'cross' }, ok ? tickIcon() : crossIcon()),
-      h('span', { class: 'src mono' }, label,
-        h('span', { class: 'sub' }, ids[i] || '')),
+      h('span', { class: 'src mono' }, label),
       h('span', { class: 'cnt' }, fmt.num(pct, 1)));
   });
   const hits = pcts.filter((p) => p > 50).length;
