@@ -26,9 +26,16 @@ import help from './panels/help.js';
 const ROUTES = ['home', 'design', 'results', 'variant', 'validation', 'impact',
   'library', 'about', 'help'];
 
-// Large enough that the whole first front is present for the plot and the
-// table is a shortlist a lab could actually work from.
-const TOP_K = 50;
+// A shortlist a lab could actually work from, and short enough to read on a
+// projector. Fifty rows was not a shortlist; it was the search output with a
+// cut-off, and nobody scrolls to row 38 in a demo.
+//
+// This does NOT narrow the search. All 5,979 candidates are still generated,
+// vetoed and sorted; the plot still draws the whole first front from the
+// scatter payload, which is sampled separately and never stride-drops a
+// front-1 point. `top_k` only sets how many rows come back with their carbon
+// intervals attached.
+const TOP_K = 10;
 
 //: The stepper from Image A, screen 2. Each step is also a destination, so the
 //: sidebar never stops being one click to "how do you know this works?".

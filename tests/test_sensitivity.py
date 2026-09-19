@@ -239,3 +239,50 @@ def test_temperature_actually_changes_the_leading_variant():
         cold["shortlist"][0]["candidate"].label
         != warm["shortlist"][0]["candidate"].label
     ), "moving the temperature across the optimum must change the lead"
+
+
+# --------------------------------------------------------------------------
+# The PLOT has to keep the digits that prove the sort
+# --------------------------------------------------------------------------
+
+
+def test_plot_precision_follows_the_axis_range_not_a_fixed_decimal():
+    """Rounding the scatter to a flat 5 dp destroyed the hot end.
+
+    The feedstock-fit axis spans 0.08-0.40 at 50 C and 0-0.00048 at 78 C. A
+    fixed 5 dp collapsed 2,003 points onto 48 distinct values there, so the
+    plot drew horizontal stripes and front-1 markers that are genuinely
+    ordered arrived at the browser tied - which reads as a broken sort.
+    """
+    from plastivore.api.routes import _plot_dp
+
+    wide = [0.0755, 0.2, 0.3974]
+    narrow = [9.1e-07, 2e-4, 4.789e-4]
+
+    assert _plot_dp(wide) < _plot_dp(narrow), (
+        "a narrower axis must be rounded more finely, not identically"
+    )
+    # Four orders of magnitude narrower is at least three more decimals.
+    assert _plot_dp(narrow) >= _plot_dp(wide) + 3
+
+
+def test_plot_precision_never_ties_two_front_one_points():
+    """The front is the claim, so it never loses resolution to rounding."""
+    from plastivore.api.routes import _plot_dp
+
+    # Two front-1 values that a coarse rounding would merge.
+    values = [0.30364, 0.35, 0.40989123, 0.40989456]
+    front = [0.40989123, 0.40989456]
+    dp = _plot_dp(values, front)
+    assert len({round(v, dp) for v in front}) == 2, (
+        "two distinct front-1 points must not round onto each other"
+    )
+
+
+def test_plot_precision_tolerates_a_degenerate_axis():
+    """All-equal, empty and non-finite inputs must not loop or raise."""
+    from plastivore.api.routes import _plot_dp
+
+    assert _plot_dp([]) > 0
+    assert _plot_dp([0.5, 0.5, 0.5]) > 0
+    assert _plot_dp([1.0, 2.0], [7.0, 7.0]) <= 12    # a genuine tie, not a bug

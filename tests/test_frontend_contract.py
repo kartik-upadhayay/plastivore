@@ -476,3 +476,46 @@ def test_the_lead_variant_is_explained_as_the_knee():
     src = shipped(WEB / "js" / "panels" / "results.js")
     assert "is_knee" in read(WEB / "js" / "panels" / "results.js")
     assert "knee" in src.lower(), "the why-block must name the rule it used"
+
+
+def test_the_element_helper_applies_value_after_min_max_and_step():
+    """An <input type=range> sanitises its value against the bounds it has AT
+    THAT MOMENT.
+
+    `h()` applied attributes in object order, so `{ type, value, min, max,
+    step }` set the value while the element still had the browser defaults -
+    min 0, max 100, step 1 - and every slider with a fractional step was
+    silently snapped to that grid. 5.3 became 5, 8.3 became 8, 6.2 became 6.1,
+    and the polyester fraction ran at 1.0 in the model while its thumb sat at
+    0.1 on screen. The number box beside it showed the true value, so the
+    screen disagreed with itself about what had just been computed.
+    """
+    src = read(WEB / "js" / "dom.js")
+    assert "deferredValue" in src, (
+        "h() must hold `value` back until the constraint attributes are set"
+    )
+    # And it has to set the PROPERTY too, or a re-render moves the thumb back.
+    assert "node.value = String(deferredValue)" in src
+
+
+def test_the_fit_column_is_not_rendered_at_a_fixed_four_decimals():
+    """Feedstock fit spans four orders of magnitude across the sliders.
+
+    At 70 C most of the shortlist printed `0.0000`, so the one column that is
+    supposed to respond to the feedstock looked dead exactly when a judge was
+    moving things.
+    """
+    assert "export function fit(" in read(WEB / "js" / "fmt.js")
+    for mod in ("results.js", "variant.js", "pareto.js"):
+        src = shipped(WEB / "js" / "panels" / mod)
+        assert "fmt.num(fit.raw, 4)" not in src, (
+            f"{mod} still renders the fit at a fixed precision"
+        )
+
+
+def test_the_shortlist_is_a_shortlist():
+    """Fifty rows is the search output with a cut-off, not a shortlist."""
+    src = read(WEB / "js" / "main.js")
+    m = re.search(r"const TOP_K = (\d+)", src)
+    assert m, "TOP_K must stay a named constant"
+    assert int(m.group(1)) <= 12, "a demo shortlist nobody scrolls"

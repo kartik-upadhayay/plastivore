@@ -195,6 +195,22 @@ export function sci(x, dp = 2) {
   return x.toExponential(dp);
 }
 
+/**
+ * The feedstock fit, which spans four orders of magnitude across the sliders.
+ *
+ * A flat four decimal places was fine at 50 °C, where fit runs 0.08-0.40. At
+ * 70 °C the column read `0.0000` for most of the shortlist, and two variants
+ * a hundredfold apart printed the same thing - so the one column that is
+ * supposed to respond to the feedstock looked dead exactly when a judge was
+ * moving the sliders. Below the point where four decimals stop separating
+ * anything, this drops to scientific notation rather than to zeros.
+ */
+export function fit(x) {
+  if (!has(x)) return EMPTY;
+  if (x === 0) return num(0, 4);
+  return Math.abs(x) >= 1e-3 ? num(x, 4) : sci(x, 2);
+}
+
 /** A multiplicative factor: `2.955x`. Never rendered as a percentage. */
 export function ratio(x, dp = 3) {
   if (!has(x)) return EMPTY;
@@ -224,6 +240,6 @@ export function mutations(list) {
 
 export default guard({
   DASH, EMPTY, num, count, auto, unit, interval, band, pct, ratePct, ms, secs,
-  gib, bytes, angstrom, score, pval, sci, ratio, sha, isoDate, isoTime,
+  gib, bytes, angstrom, score, pval, sci, fit, ratio, sha, isoDate, isoTime,
   mutations,
 });

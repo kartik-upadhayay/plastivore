@@ -74,7 +74,7 @@ export function render() {
     return s('g', { style: 'cursor:pointer', onclick: () => onSelect(v.variant_id) },
       s('title', { text:
         `${v.variant_id}  ${v.mutations.join(' + ')}\nfront ${v.pareto_rank}` +
-        `\nESM-2 ${fmt.score(esm.raw)}   fit ${fmt.num(fit.raw, 4)}` }),
+        `\nESM-2 ${fmt.score(esm.raw)}   fit ${fmt.fit(fit.raw)}` }),
   // raw-number: SVG geometry, not display copy.
       s('circle', {
         class: v.is_knee ? 'knee' : (sel ? 'picked' : 'front'),

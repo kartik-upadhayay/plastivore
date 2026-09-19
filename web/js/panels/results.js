@@ -124,7 +124,7 @@ export function renderWhy() {
       fitRank === 1
         ? 'It is also the best fit for the spec you set.'
         : 'It gives up some feedstock fit to buy that likelihood.',
-      `Fit ${fmt.num(fit.raw, 4)} against `
+      `Fit ${fmt.fit(fit.raw)} against `
       + `${fmt.num(d.feedstock.crystallinity_pct, 0)}% crystallinity, `
       + `${fmt.num(d.feedstock.dye_load_pct_owf, 1)}% owf dye and `
       + `${fmt.num(d.feedstock.process_temp_c, 0)} °C`
@@ -322,7 +322,7 @@ function table(d, selected) {
       h('td', { class: 'n' }, fmt.count(v.n_mutations)),
       h('td', { class: 'n' }, fmt.score(esm.raw),
         h('span', { class: 'sub' }, `${fmt.num(esm.percentile, 1)} pct`)),
-      h('td', { class: 'n' }, fmt.num(fit.raw, 4)),
+      h('td', { class: 'n' }, fmt.fit(fit.raw)),
       h('td', { class: 'n' }, fmt.count(v.pareto_rank),
         v.boundary_point ? h('span', { class: 'sub' }, 'boundary') : null),
       h('td', { class: 'n' }, fmt.angstrom(v.min_triad_distance_A)),

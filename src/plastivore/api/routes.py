@@ -121,6 +121,39 @@ def _lca_sensitivity(spec: FeedstockSpec) -> list[dict[str, Any]]:
     return LcaModel.load().spread_decomposition(spec, recoverable_fraction=1.0)
 
 
+def _plot_dp(values: Any, critical: Any = (), sig: int = 5) -> int:
+    """Decimal places for one plotted axis, chosen from the data.
+
+    The scatter payload is rounded to keep it small. Rounding to a FIXED number
+    of decimals only works while the axis keeps roughly the same magnitude, and
+    the feedstock-fit axis does not: it spans 0.08-0.40 at 50 C and 0-0.00048
+    at 78 C, a factor of a thousand. A flat 5 dp threw away every digit that
+    distinguished the points at the hot end - 2,003 points landed on 48 values,
+    the plot became horizontal stripes, and front-1 markers that are genuinely
+    ordered arrived tied.
+
+    `critical` is the front-1 slice. Precision is then raised until rounding
+    introduces NO NEW TIES among those values, because the front is the thing
+    being claimed: a front-1 point that rounds onto its neighbour is drawn as
+    dominated by it. Genuine ties are left alone, and the cap stops the loop
+    when an axis really is degenerate.
+    """
+    finite = [float(v) for v in values if math.isfinite(float(v))]
+    if not finite:
+        return sig
+    span = max(finite) - min(finite)
+    if span <= 0.0:
+        return sig
+    # One more decimal than the span's leading digit needs, `sig` times over.
+    dp = int(min(12, max(2, sig - 1 - math.floor(math.log10(span)))))
+
+    front = [float(v) for v in critical if math.isfinite(float(v))]
+    want = len(set(front))
+    while dp < 12 and len({round(v, dp) for v in front}) < want:
+        dp += 1
+    return dp
+
+
 def parse_spec(d: dict[str, Any]) -> FeedstockSpec:
     src = d.get("feedstock", d.get("spec", d))
     return FeedstockSpec(
@@ -486,8 +519,21 @@ class Router:
         # behind it is.
         keep = set(range(0, n, stride))
         keep.update(int(i) for i in out["pareto"].front1_indices)
+        # PRECISION IS CHOSEN FROM EACH AXIS'S OWN RANGE, not fixed.
+        #
+        # Rounding fit to a flat 5 dp was fine at 50 C, where the axis spans
+        # 0.08 to 0.40. At 78 C the whole axis spans 0 to 0.00048, and 5 dp
+        # collapsed 2,003 points onto 48 distinct values: the plot became
+        # horizontal stripes, and points that are genuinely ordered arrived at
+        # the browser tied, so front-1 markers sat on top of each other and
+        # looked mis-ranked. The sort was right; the payload had thrown away
+        # the digits that proved it.
+        f1 = out["pareto"].front1_indices
+        esm_dp = _plot_dp(obj[:, 0], obj[f1, 0])
+        fit_dp = _plot_dp(obj[:, 1], obj[f1, 1])
         scatter = [
-            [round(float(obj[i][0]), 4), round(float(obj[i][1]), 5), int(ranks[i])]
+            [round(float(obj[i][0]), esm_dp), round(float(obj[i][1]), fit_dp),
+             int(ranks[i])]
             for i in sorted(keep)
         ]
 
