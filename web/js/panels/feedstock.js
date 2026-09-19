@@ -116,7 +116,10 @@ function designSpace(st) {
         : 'Based on the selected parameters and the structural constraints.'),
     h('div', { class: 'go' },
       h('button', {
-        class: 'primary', onclick: () => onRun(),
+        // Pressing Run is a request to SEE the result, so it goes there.
+        // A slider nudge re-runs in place: yanking the view out from under
+        // someone mid-drag would make the panel unusable.
+        class: 'primary', onclick: () => onRun({ navigate: true }),
         disabled: st.designLocked || st.designRunning,
       }, st.designRunning ? 'running…' : 'Run PLASTIVORE →'),
       h('div', { class: 'after' },

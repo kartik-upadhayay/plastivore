@@ -63,6 +63,97 @@ export function render() {
     caveats(d.caveats));
 }
 
+// --------------------------------------------------------------------------
+// WHY THIS ONE LEADS.
+//
+// Pressing Run lands you here, and a table of fifty rows does not answer the
+// question you actually asked. Every claim below is read off the payload - the
+// front size, the percentile, the rank of the fit among the shortlist, the
+// distance to the triad - so none of it can drift away from the numbers in the
+// table underneath it, and the last paragraph says what it does not establish.
+// --------------------------------------------------------------------------
+
+export function renderWhy() {
+  const st = store.get();
+  const d = st.design;
+  const box = document.getElementById('results-why');
+  if (!box) return;
+  if (!d || st.designLocked || !d.variants.length) { box.replaceChildren(); return; }
+
+  const v = d.variants[0];
+  const esm = v.objectives.find((o) => o.name === 'intrinsic_likelihood') || {};
+  const fit = v.objectives.find((o) => o.name === 'feedstock_fit') || {};
+  const fits = d.variants
+    .map((x) => (x.objectives.find((o) => o.name === 'feedstock_fit') || {}).raw)
+    .filter((x) => typeof x === 'number');
+  const fitRank = fits.filter((x) => x > fit.raw).length + 1;
+  const front1 = (d.pareto || {}).front1_size;
+  const shell = v.active_site_zone === 'first_shell';
+
+  const reasons = [
+    [
+      'Nothing dominates it.',
+      `It is on front ${fmt.count(v.pareto_rank)} of ${fmt.count((d.pareto || {}).n_fronts)}`
+      + `, one of ${fmt.count(front1)} candidates that no other candidate beats on `
+      + 'both objectives at once. That is a property of the search, not a weighting '
+      + 'anyone chose.',
+    ],
+    [
+      'Evolution tolerates these substitutions.',
+      `ESM-2 puts the combination in the ${fmt.num(esm.percentile, 1)}th percentile of `
+      + `the ${fmt.count(d.n_candidates)} candidates scored for this scaffold `
+      + `(Δ log-likelihood ${fmt.score(esm.raw)}).`,
+    ],
+    [
+      fitRank === 1
+        ? 'It is the best fit for the spec you set.'
+        : `It is ${ordinal(fitRank)} on feedstock fit.`,
+      `Fit ${fmt.num(fit.raw, 4)} against `
+      + `${fmt.num(d.feedstock.crystallinity_pct, 0)}% crystallinity, `
+      + `${fmt.num(d.feedstock.dye_load_pct_owf, 1)}% owf dye and `
+      + `${fmt.num(d.feedstock.process_temp_c, 0)} °C. Change any of those and `
+      + 'this ordering changes with them.',
+    ],
+    [
+      shell ? 'It sits in the first shell, and is flagged for it.'
+        : 'It stays away from the chemistry.',
+      shell
+        ? `Its nearest substitution is ${fmt.angstrom(v.min_triad_distance_A)} from the `
+          + 'catalytic triad. First-shell positions are where real activity gains come '
+          + 'from, so they are kept and flagged rather than removed.'
+        : `The nearest substitution is ${fmt.angstrom(v.min_triad_distance_A)} from the `
+          + 'catalytic triad, well outside the first shell. It changes the surface the '
+          + 'substrate meets, not the residues that do the catalysis.',
+    ],
+  ];
+
+  box.replaceChildren(h('div', { class: 'why' },
+    h('div', { class: 'why-head' },
+      h('h3', {}, 'Why this one leads'),
+      h('span', { class: 'why-id mono' }, v.variant_id),
+      h('span', { class: 'why-mut mono' }, fmt.mutations(v.mutations)),
+      h('button', {
+        class: 'small ghost', style: { marginLeft: 'auto' },
+        onclick: () => onSelect(v.variant_id, { open: true }),
+      }, 'Open the full record')),
+    h('ol', { class: 'why-list' }, reasons.map(([lead, body]) =>
+      h('li', {}, h('b', {}, lead), ' ', body))),
+    h('p', { class: 'why-not' },
+      h('b', {}, 'What this does not say. '),
+      'It is a ranking, not a measurement. Nothing here has been made in a lab. ',
+      'The stability axis is a proxy that ',
+      h('b', {}, 'fails its own validation'),
+      ', the combination score assumes the three substitutions act independently, ',
+      'and the carbon figure is a modelled interval conditioned on the fit score '
+      + 'above. All of that is itemised below.')));
+}
+
+function ordinal(n) {
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th'
+    : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
+  return `${fmt.count(n)}${suffix}`;
+}
+
 function lockedNotice(st) {
   const verdict = st.gate ? st.gate.overall : 'not run';
   return h('div', { class: 'locked' },
@@ -205,4 +296,4 @@ function caveats(list) {
       'Emitted by the server with the result, not written into the page.'));
 }
 
-export default { init, render };
+export default { init, render, renderWhy };

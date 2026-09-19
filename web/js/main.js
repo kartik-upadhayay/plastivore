@@ -106,7 +106,9 @@ function route() {
   window.scrollTo(0, 0);
 
   if (name === 'home') home.render();
-  if (name === 'results') { results.render(); pareto.render(); structure.render(); }
+  if (name === 'results') {
+    results.render(); results.renderWhy(); pareto.render(); structure.render();
+  }
   if (name === 'variant') variant.render();
   if (name === 'impact') carbon.render();
   if (name === 'about') about.render();
@@ -159,7 +161,7 @@ function paintResultTabs() {
 // The design run
 // --------------------------------------------------------------------------
 
-async function runDesign() {
+async function runDesign(opts) {
   const st = store.get();
   if (st.designLocked || !st.token) {
     results.render();
@@ -195,11 +197,18 @@ async function runDesign() {
   feedstock.render();
   renderPipeline();
   results.render();
+  results.renderWhy();
   pareto.render();
   structure.render();
   carbon.render();
   variant.render();
   if (store.get().route === 'home') home.render();
+
+  if (opts && opts.navigate && store.get().design) {
+    resultsTab = 'Design space';
+    paintResultTabs();
+    location.hash = '#results';
+  }
 }
 
 function selectVariant(id, opts) {
@@ -385,6 +394,7 @@ async function boot() {
   renderPipeline();
   renderGateBanner();
   results.render();
+  results.renderWhy();
   pareto.render();
   structure.render();
   provenance.render();
