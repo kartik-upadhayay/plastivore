@@ -637,3 +637,9 @@ button.primary { border-color: var(--accent); }
   color: var(--accent); font-weight: 500; font-size: 11px;
   text-align: right; white-space: nowrap;
 }
+
+/* The chain schematic. Same slot the molecular render occupied; no drag hint,
+   because there is nothing to turn. */
+.scienceband .render .chain-canvas {
+  display: block; position: absolute; inset: 0;
+}

@@ -38,11 +38,26 @@ own imagery has no traceable source. A generated image of *material* invents
 nothing that the project asserts: the substrate really is dyed, blended,
 shredded polyester, and the picture is doing the job a picture does.
 
+### The landing page animation is a schematic, and says so
+
+The band below *How it works* animates polymer chains being cleaved. It is
+**abstract on purpose**: a field of beads on a curve, not a fold. Its caption
+reads *"schematic — the real structures are on Results and Variant detail"*,
+and a test asserts both that the caption says so and that the words `6EQE`,
+`IsPETase` and `catalytic triad` do **not** appear beside it, because any of
+them would turn an illustration into a claim.
+
+It replaced a space-filling render of the real structure, which was accurate
+and was not beautiful. The abstraction is what makes it safe to make it
+pretty — and the same idea as the logo, where one fragment is cleaved off
+in grey.
+
 ### Why the protein is NOT generated
 
-The molecular render on the homepage and the viewers on the results and variant
-screens are drawn from **6EQE's deposited coordinates**, served by this app's
-own `/api/scaffolds/{id}/structure` and hashed in the scaffold record.
+Wherever a **structure** is drawn — the viewers on the Results and Variant
+screens, and the SVG sequence track beside them — it is drawn from **6EQE's
+deposited coordinates**, served by this app's own
+`/api/scaffolds/{id}/structure` and hashed in the scaffold record.
 
 A generated "protein" would be a fabricated fold. Anyone who reads structures
 can tell, and the whole argument of this project is that its numbers are real —

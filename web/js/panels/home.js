@@ -5,16 +5,18 @@
 // screens because it is muddy on a weak projector; a hero band is a different
 // job and reads as editorial rather than as a generic AI dashboard.
 //
-// The hero illustration lives in `hero.js`: an interactive SVG built from
-// 6EQE's real alpha-carbon coordinates. Not the 3Dmol viewer - that is the
-// working tool and it belongs on the results and variant screens. Not a
-// photograph either: the textile imagery in the mockups is of unknown origin
-// and we ship nothing we do not own.
+// Two visuals, and they answer different questions.
+//
+// The hero is a generated photograph of the substrate - the waste that exists.
+// The band below it is `chainviz.js`: an abstract, LABELLED SCHEMATIC of a
+// polymer chain being cut. It used to be a space-filling render of 6EQE, which
+// was real and was not beautiful. The real structures stay where they are
+// evidence rather than decoration: Results and Variant detail.
 
 import { h, fill } from '../dom.js';
 import fmt from '../fmt.js';
 import * as store from '../store.js';
-import hero from './hero.js';
+import chainviz from './chainviz.js';
 
 //: Every figure here is from handout §11 and carries its source on screen.
 //: None of them are ours to round.
@@ -83,8 +85,7 @@ export function render() {
     h('p', { class: 'more' },
       h('a', { href: '#validation' }, 'See exactly how that was measured →')));
 
-  hero.mount();
-  hero.refreshMarks();
+  chainviz.mount();
 }
 
 function cell(v, u, n) {

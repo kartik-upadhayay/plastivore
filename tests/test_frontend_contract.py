@@ -330,9 +330,13 @@ def test_generated_imagery_is_labelled_on_the_page():
 
 
 def test_the_molecule_is_never_generated():
-    """A fabricated fold is the `12.4x` of imagery. The renders read the
-    deposited coordinates this app serves and hashes."""
-    for mod in ("hero.js", "structure.js", "variant.js"):
+    """A fabricated fold is the `12.4x` of imagery.
+
+    Wherever this app draws a STRUCTURE it reads the deposited coordinates the
+    app itself serves and hashes. The landing page's chain animation is not a
+    structure and does not claim to be one - see the next test.
+    """
+    for mod in ("structure.js", "variant.js"):
         src = read(WEB / "js" / "panels" / mod)
         assert "structureUrl" in src, (
             f"{mod} must take its coordinates from the API, not from an asset"
@@ -341,6 +345,25 @@ def test_the_molecule_is_never_generated():
     assert not any("protein" in i or "molecul" in i or "structure" in i for i in imgs), (
         "no molecular image asset may ship; the structure is rendered from data"
     )
+
+
+def test_the_landing_page_animation_is_labelled_a_schematic():
+    """It is abstract on purpose, and that is why it is allowed to be pretty.
+
+    A made-up fold would be a claim and a structural biologist would catch it.
+    A chain of beads coming apart claims nothing - provided the page says so.
+    """
+    src = read(WEB / "js" / "panels" / "chainviz.js")
+    html = read(WEB / "index.html")
+    assert "SCHEMATIC" in src.upper()
+    block = html.split('id="chain-render"')[1].split("</section>")[0]
+    assert "schematic" in block.lower(), (
+        "the caption must say it is a schematic, not a structure"
+    )
+    for word in ("6EQE", "IsPETase", "catalytic triad"):
+        assert word not in block, (
+            f"{word!r} beside an abstract animation would make it a claim"
+        )
 
 
 def test_every_screen_from_image_a_exists():
