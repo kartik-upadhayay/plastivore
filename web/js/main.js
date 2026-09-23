@@ -427,25 +427,54 @@ async function boot() {
     return;
   }
 
-  paintStrip();
-  paintNavFlag();
-  gate.render();
-  gate.renderFreeze();
-  feedstock.render();
-  renderPipeline();
-  renderGateBanner();
-  results.render();
-  results.renderWhy();
-  pareto.render();
-  structure.render();
-  provenance.render();
-  carbon.render();
-  scaffolds.render();
-  sequence.render();
-  about.render();
-  help.render();
-  home.render();
+  // ROUTE FIRST, PAINT SECOND.
+  //
+  // `route()` used to run at the END of this sequence, after seventeen panel
+  // renders. Any one of them throwing killed boot() before the router ever
+  // painted, and the app froze on whatever view the HTML happened to ship
+  // with - every link dead, no error visible, nothing in the interface to say
+  // what had gone wrong. Navigation is the last thing that should fail, so it
+  // is now the first thing that happens.
   route();
+
+  // And one panel is not allowed to take the rest down with it. A screen that
+  // cannot draw is a bug worth seeing, but it is not a reason for the other
+  // nine to stay blank, so each is isolated and names itself if it fails.
+  for (const [name, paint] of [
+    ['header', paintStrip],
+    ['nav flag', paintNavFlag],
+    ['gate', gate.render],
+    ['freeze proof', gate.renderFreeze],
+    ['feedstock', feedstock.render],
+    ['pipeline', renderPipeline],
+    ['gate banner', renderGateBanner],
+    ['shortlist', results.render],
+    ['why-block', results.renderWhy],
+    ['trade-off plot', pareto.render],
+    ['structure', structure.render],
+    ['provenance', provenance.render],
+    ['carbon', carbon.render],
+    ['library', scaffolds.render],
+    ['sequence', sequence.render],
+    ['about', about.render],
+    ['help', help.render],
+    ['home', home.render],
+  ]) {
+    try {
+      paint();
+    } catch (err) {
+      // Reported, not swallowed: the console keeps the stack, and the banner
+      // says which panel so it can be found without one.
+      console.error(`[plastivore] the ${name} panel failed to render`, err);
+      const box = el('boot-error');
+      if (box) {
+        box.style.display = 'block';
+        box.appendChild(h('p', { class: 'small tight' },
+          h('b', {}, `The ${name} panel failed to render. `),
+          'The rest of the interface is unaffected. ', String(err.message)));
+      }
+    }
+  }
 
   // The gate already ran at server startup, so a token is usually in hand. If
   // the design path is open, produce a first result so the app is never sitting
