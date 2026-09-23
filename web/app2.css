@@ -757,3 +757,199 @@ button.primary { border-color: var(--accent); }
 
 .exprov { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); }
 .exprov p { max-width: 86ch; }
+
+/* ================================================ THE RUN, WHILE IT RUNS ==
+ *
+ * Layer B is genuinely fast, so the result used to appear in one frame - and
+ * something that appears instantly reads as a lookup, not a search. This is
+ * the one orchestrated moment in the app: it names the six stages that are
+ * actually running and holds long enough to be read.
+ *
+ * The ring is INDETERMINATE on purpose. A percentage would be a claim about
+ * progress we cannot measure mid-flight; "working" is the honest signal, and
+ * the measured millisecond figure lands at the end.
+ */
+
+.runstatus {
+  position: fixed; inset: 0; z-index: 90;
+  display: none; align-items: center; justify-content: center;
+  padding: 24px;
+  /* scrim: the app stays legible underneath, so the overlay reads as work in
+     front of the page rather than as a different screen. */
+  background: rgba(12, 22, 19, .58);
+}
+.runstatus.on { display: flex; animation: rs-in .18s ease-out both; }
+.runstatus.leaving { display: flex; animation: rs-out .24s ease-in both; }
+
+@keyframes rs-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rs-out { from { opacity: 1; } to { opacity: 0; } }
+
+.rs-card {
+  background: var(--paper); border-top: 3px solid var(--accent);
+  padding: 22px 26px 18px; width: min(560px, 100%);
+  animation: rs-rise .22s cubic-bezier(.2, .7, .3, 1) both;
+}
+@keyframes rs-rise {
+  from { transform: translateY(8px) scale(.99); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+.rs-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.rs-title {
+  font-family: var(--serif); font-size: 19px; font-weight: 600;
+  letter-spacing: -.01em; color: var(--ink);
+}
+.rs-total {
+  margin-left: auto; font-family: var(--mono); font-size: 12px;
+  color: var(--accent); animation: rs-in .2s ease-out both;
+}
+
+.rs-ring {
+  width: 17px; height: 17px; flex: none; border-radius: 50%;
+  border: 2px solid var(--accent-line); border-top-color: var(--accent);
+  animation: spin .7s linear infinite;
+}
+
+/* --- the stages ---------------------------------------------------------- */
+
+.rs-steps {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 1px; background: var(--rule);
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+}
+.rs-step {
+  display: grid; grid-template-columns: 16px 1fr auto; gap: 4px 11px;
+  align-items: baseline; padding: 9px 2px;
+  background: var(--paper); color: var(--ink-faint);
+  transition: color .2s ease, background .2s ease;
+}
+.rs-dot {
+  grid-row: 1 / span 2; align-self: center;
+  width: 7px; height: 7px; margin-left: 4px; border-radius: 50%;
+  background: var(--rule); transition: background .2s ease, transform .2s ease;
+}
+.rs-label { font-size: 13.5px; }
+.rs-count {
+  grid-row: 1; font-family: var(--mono); font-size: 11.5px;
+  color: var(--ink-faint); white-space: nowrap;
+}
+.rs-detail {
+  grid-column: 2 / span 2; grid-row: 2;
+  font-size: 11.5px; color: var(--ink-faint); opacity: .75;
+}
+
+.rs-step.now { color: var(--ink); background: var(--accent-soft); }
+.rs-step.now .rs-label { font-weight: 600; }
+.rs-step.now .rs-dot { background: var(--accent); transform: scale(1.35); }
+.rs-step.done { color: var(--ink-soft); }
+.rs-step.done .rs-dot { background: var(--accent); }
+
+.rs-foot {
+  margin: 13px 0 0; font-size: 11.5px; line-height: 1.5;
+  color: var(--ink-faint); max-width: 62ch;
+}
+.rs-bad { border-top-color: var(--fail); }
+.rs-bad .rs-title { color: #6e1010; }
+
+/* ===================================================== VIEW TRANSITIONS ===
+ *
+ * Switching screens used to be a single repaint, which made a multi-step
+ * argument feel like a slide deck. This is short on purpose: it answers the
+ * click and shows that something changed, then gets out of the way.
+ */
+
+.view.on { animation: view-in .22s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view.on, .rs-card, .runstatus.on, .runstatus.leaving { animation: none; }
+  .rs-ring { animation-duration: 2.4s; }
+  .rs-step, .rs-dot { transition: none; }
+}
+
+/* ================================================== THE GATE, IN ONE LOOK ==
+ *
+ * A statistician reads the histogram and knows what happened. Everybody else
+ * needs to know what the test WAS before any chart means anything. Four boxes
+ * and three arrows carry that; a paragraph asking somebody to hold four ideas
+ * at once is how you lose them.
+ */
+
+.gateflow {
+  display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+  align-items: stretch; gap: 0; margin: 20px 0 26px;
+}
+@media (max-width: 900px) {
+  .gateflow { grid-template-columns: 1fr; }
+  .gateflow .gf-arrow { display: none; }
+}
+.gf-step {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 13px 15px; background: var(--paper);
+  border: 1px solid var(--rule); border-left: 3px solid var(--accent-line);
+}
+.gf-title {
+  font-size: 12.5px; font-weight: 600; color: var(--ink);
+}
+.gf-value {
+  font-family: var(--mono); font-size: 16px; color: var(--accent);
+  letter-spacing: -.01em;
+}
+.gf-sub {
+  font-size: 11px; line-height: 1.45; color: var(--ink-faint); max-width: 34ch;
+}
+.gf-step.pass { border-left-color: var(--accent); }
+.gf-step.pass .gf-value { color: var(--accent); font-weight: 600; }
+.gf-step.fail { border-left-color: var(--fail); }
+.gf-step.fail .gf-value { color: var(--fail); font-weight: 600; }
+
+/* The arrow is drawn, not typed: a '→' in the text layer would be read out by
+   a screen reader as content, and it is not content. */
+.gf-arrow {
+  align-self: center; width: 26px; height: 9px; position: relative;
+}
+.gf-arrow::before {
+  content: ''; position: absolute; left: 4px; right: 9px; top: 4px;
+  border-top: 1px solid var(--accent-line);
+}
+.gf-arrow::after {
+  content: ''; position: absolute; right: 7px; top: 1px;
+  width: 6px; height: 6px; border-top: 1px solid var(--accent-line);
+  border-right: 1px solid var(--accent-line); transform: rotate(45deg);
+}
+
+/* ====================================================== DISCLOSED DETAIL ==
+ *
+ * The apparatus, one click away. Nothing is deleted - a caveat you can only
+ * reach by reading the source is not a caveat - but it stops being compulsory
+ * reading for somebody meeting the project for the first time.
+ */
+
+.more {
+  margin: 22px 0 0; border-top: 1px solid var(--rule);
+}
+.more > summary {
+  cursor: pointer; padding: 11px 0 11px 22px; position: relative;
+  font-size: 12.5px; color: var(--ink-soft); list-style: none;
+  max-width: 88ch;
+}
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::before {
+  content: ''; position: absolute; left: 4px; top: 50%;
+  width: 6px; height: 6px; margin-top: -4px;
+  border-right: 1.5px solid var(--accent); border-bottom: 1.5px solid var(--accent);
+  transform: rotate(-45deg); transition: transform .18s ease;
+}
+.more[open] > summary::before { transform: rotate(45deg); margin-top: -6px; }
+.more > summary:hover { color: var(--ink); }
+.more > summary:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+.more[open] > summary { color: var(--ink); font-weight: 600; }
+.more > *:not(summary) { animation: view-in .2s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .more > summary::before { transition: none; }
+  .more > *:not(summary) { animation: none; }
+}

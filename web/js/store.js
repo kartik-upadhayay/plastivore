@@ -20,14 +20,59 @@ export const DEFAULT_FEEDSTOCK = {
 
 // Named process conditions taken from the two landmark hydrolases and from
 // what a Panipat line actually handles. Not invented "easy / medium / hard".
+/**
+ * THE PRESETS HAVE TO LAND ON DIFFERENT ANSWERS, or they teach nothing.
+ *
+ * The first set did not. Two of the three sat at 50 °C, and temperature is
+ * the axis that actually reorders the shortlist — a variant's designability
+ * shifts its own predicted optimum, so moving the reactor moves which variant
+ * is right. Everything else those two differed on (PET fraction, particle
+ * size) multiplies every candidate by the same number and cannot change the
+ * ranking at all. Clicking between them showed an identical top three, which
+ * reads as a broken engine rather than as the model being honest.
+ *
+ * These five are spread across the two interactions the model genuinely
+ * carries — process temperature, and fouling from dye and crystallinity near
+ * the active site — so each lands on a different lead variant, with fit
+ * spanning 0.004 to 0.372.
+ *
+ * None is tuned to look different. Each is an operating point somebody would
+ * actually run, and the note says which.
+ */
 export const PRESETS = {
   'panipat-blend': {
     label: 'Panipat post-consumer blend',
-    note: 'Dyed, cotton-blended, untreated. The case mechanical recycling fails.',
+    note: 'Dyed, cotton-blended, untreated, run mild. The case mechanical recycling fails.',
     spec: {
       polymer: 'polycotton',
       crystallinity_pct: 42, dye_load_pct_owf: 2.5, blend_pet_fraction: 0.65,
       process_temp_c: 50, process_ph: 8.0, particle_size_mm: 4.0,
+      pretreatment: 'none',
+    },
+  },
+  'panipat-near-tg': {
+    label: 'Same waste, run hot',
+    // The comparison the Pareto front exists for: identical feedstock, the
+    // reactor pushed toward PET's glass transition. More polymer is reachable
+    // and the enzyme is closer to dying, so the right variant changes.
+    note: 'The same Panipat blend at 68 °C, near PET’s glass transition.',
+    spec: {
+      polymer: 'polycotton',
+      crystallinity_pct: 42, dye_load_pct_owf: 2.5, blend_pet_fraction: 0.65,
+      process_temp_c: 68, process_ph: 8.0, particle_size_mm: 4.0,
+      pretreatment: 'none',
+    },
+  },
+  'dark-dyed': {
+    label: 'Dark-dyed, heavily crystalline',
+    // The other real interaction: fouling weighs on substitutions near the
+    // active site more than on distal ones, so a heavy dye load moves the
+    // choice away from substrate-facing mutations.
+    note: 'Deep-shade fabric, 6% owf dye, run cool. The worst realistic case.',
+    spec: {
+      polymer: 'polycotton',
+      crystallinity_pct: 48, dye_load_pct_owf: 6.0, blend_pet_fraction: 0.60,
+      process_temp_c: 45, process_ph: 8.0, particle_size_mm: 6.0,
       pretreatment: 'none',
     },
   },

@@ -14,7 +14,7 @@
 // On anything other than PASS this panel goes red and the design path locks.
 // The lock is enforced by the API returning 409; this is only its picture.
 
-import { h, s, fill, kv, copyButton } from '../dom.js';
+import { h, s, fill, kv, copyButton, more } from '../dom.js';
 import fmt from '../fmt.js';
 import * as store from '../store.js';
 import api from '../api.js';
@@ -53,22 +53,36 @@ export function render() {
   // against. Splitting them that way also balances the heights: the earlier
   // arrangement left 774 px of white under the histogram, because a 14-row
   // recovery list is far taller than two charts.
+  // WHAT STAYS VISIBLE IS THE ARGUMENT. What collapses is the apparatus.
+  //
+  // This screen ran to four screens of scrolling, and somebody who is not a
+  // statistician meets that and decides not to engage - which loses us the
+  // material the screen exists to show. The shape is now: the verdict, how
+  // the gate works, the three charts that make the case, and the one result
+  // that FAILED. Everything else is one click away behind a summary that says
+  // what is in it. Nothing is deleted.
   fill('gate-body',
     headline(g, enr),
+    howItWorks(g, enr),
     h('div', { class: 'cols c-7-5' },
       h('div', {},
         enrichmentBars(enr),
         histogram(enr),
         perEntryStrip(enr),
-        conditionsTable(g),
-        baselines(enr)),
-      h('div', {}, recovered(enr), benchmarkComposition(g, enr), pullquote())),
-    h('div', { class: 'cols c-1-1' },
-      h('div', {}, discrimination(enr)),
-      h('div', {}, ablation(enr))),
+        // The pullquote sits under the charts rather than beside them: the
+        // recovery table is 14 rows tall and the charts are not, so leaving
+        // all three right-hand blocks stacked opened a column of white here.
+        pullquote()),
+      h('div', {}, recovered(enr), benchmarkComposition(g, enr))),
+    // The proxy that fails its own validation stays on the surface. Burying
+    // the single negative result behind a disclosure would invert the point
+    // of volunteering it.
     stability(g.stability_sign_agreement),
-    powerNote(enr),
-    enrichmentCaveats(enr),
+    more('The statistics behind this — conditions, baselines, discrimination, ablation, power, and five caveats',
+      h('div', { class: 'cols c-1-1' },
+        h('div', {}, conditionsTable(g), baselines(enr), powerNote(enr)),
+        h('div', {}, discrimination(enr), ablation(enr))),
+      enrichmentCaveats(enr)),
     h('div', { class: 'btnrow' },
       h('button', { class: 'ghost', onclick: run, disabled: store.get().gateRunning },
         store.get().gateRunning ? 'running…' : 'Re-run the gate'),
@@ -87,6 +101,43 @@ function headline(g, enr) {
       metric(fmt.count(enr.n_eligible), 'eligible entries'),
       metric(fmt.num(enr.auroc, 4), 'AUROC')),
     h('p', { class: 'small' }, h('b', {}, 'Reason: '), g.reason));
+}
+
+// --------------------------------------------------------------------------
+// THE WHOLE GATE, IN FOUR STEPS.
+//
+// A statistician reads the histogram and knows what happened. Everybody else
+// needs to be told what the test WAS before any of the charts mean anything,
+// and a paragraph asking them to hold four ideas at once is how you lose
+// them. Four boxes and three arrows hold the same argument at a glance, and
+// every number in them is read off the payload rather than written here.
+// --------------------------------------------------------------------------
+
+function howItWorks(g, enr) {
+  const t = enr.t_observed;
+  const steps = [
+    ['Freeze a benchmark',
+     `${fmt.count(g.benchmark_entry_count)} published variants`,
+     'Committed before any scoring code existed'],
+    ['Score every one',
+     'Within-position percentile',
+     'How each known winner ranks among the 19 alternatives at its own site'],
+    ['Beat chance',
+     t === undefined ? '—' : `${fmt.num(t, 1)} vs 50`,
+     'A random substitution averages 50 by construction, so 50 is the null'],
+    ['Only then, design',
+     g.overall === 'PASS' ? 'Unlocked' : 'Locked',
+     'Without a token the design endpoint returns 409'],
+  ];
+
+  return h('div', { class: 'gateflow' },
+    steps.map(([title, value, sub], i) => [
+      h('div', { class: `gf-step ${i === 3 ? (g.overall === 'PASS' ? 'pass' : 'fail') : ''}` },
+        h('span', { class: 'gf-title' }, title),
+        h('span', { class: 'gf-value' }, value),
+        h('span', { class: 'gf-sub' }, sub)),
+      i < steps.length - 1 ? h('span', { class: 'gf-arrow', 'aria-hidden': 'true' }) : null,
+    ]));
 }
 
 function metric(value, label, cls) {

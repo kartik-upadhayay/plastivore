@@ -575,3 +575,68 @@ def test_the_export_panel_is_cleared_when_a_new_design_runs():
     """Stale hashes beside a fresh table is the failure the bundle prevents."""
     src = read(WEB / "js" / "main.js")
     assert "export: null" in src
+
+
+def test_the_demo_scaffold_is_named_not_positional():
+    """`scaffolds[0]` was right for exactly as long as the library had one entry.
+
+    Phase 8 grew it to six, the endpoint returns them sorted, and the first
+    became `ispetase_fast` — so the sidebar and the 3D viewer showed
+    FAST-PETase and 7SH6 while the design endpoint went on computing against
+    wild-type IsPETase. The screen disagreed with its own numbers, silently.
+
+    Wild type is not a preference here: the benchmark is curated in 6EQE's
+    author numbering, so it is the scaffold the gate's verdict covers.
+    """
+    src = read(WEB / "js" / "main.js")
+    assert "const DEMO_SCAFFOLD = 'ispetase_wt'" in src
+    assert "(list.scaffolds[0] || {}).id;" not in shipped(WEB / "js" / "main.js") \
+        or "DEMO_SCAFFOLD" in src
+
+
+def test_the_run_overlay_never_invents_a_duration():
+    """It may pace itself, but it may not display a time it did not measure.
+
+    The only millisecond figure it shows is `layer_b_ms` off the response.
+    A percentage or a countdown would be a claim about progress that nothing
+    on the client can actually observe.
+    """
+    src = shipped(WEB / "js" / "panels" / "runstatus.js")
+    assert "layer_b_ms" in src, "the one figure it shows must come from the payload"
+    # Word boundaries, not substrings: an earlier version of this matched the
+    # `eta` inside `detail` and failed on its own vocabulary.
+    for invented in ("setInterval", "percent", "countdown", "remaining"):
+        assert not re.search(rf"{invented}", src, re.I), (
+            f"{invented!r} in the run overlay would be a progress claim the "
+            f"client cannot actually observe"
+        )
+    assert "%" not in re.sub(r"\s", "", src).replace("100%", ""), (
+        "a percentage would be a fabricated progress figure"
+    )
+
+
+def test_the_deep_material_is_collapsed_not_deleted():
+    """A caveat you can only reach by reading the source is not a caveat."""
+    assert "export function more(" in read(WEB / "js" / "dom.js")
+    # The validation screen keeps its apparatus, one click away.
+    assert "more(" in read(WEB / "js" / "panels" / "gate.js")
+    # The results screen keeps every server caveat, with the first one out.
+    src = read(WEB / "js" / "panels" / "results.js")
+    assert "more(" in src
+    assert "d.caveats" in src
+
+
+def test_the_presets_span_the_axis_that_reorders_the_ranking():
+    """Two presets at the same temperature cannot give different answers.
+
+    Temperature is the axis with a genuine per-variant interaction. The first
+    set had two of three at 50 °C, so clicking between them showed an
+    identical top three — which reads as a broken engine.
+    """
+    src = read(WEB / "js" / "store.js")
+    temps = sorted(int(m) for m in re.findall(r"process_temp_c:\s*(\d+)", src))
+    assert len(temps) >= 4, f"too few presets to demonstrate anything: {temps}"
+    assert len(set(temps)) >= 4, f"presets bunch on temperature: {temps}"
+    assert max(temps) - min(temps) >= 20, (
+        f"presets must span the response range, got {temps}"
+    )

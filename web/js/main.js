@@ -23,6 +23,7 @@ import variant from './panels/variant.js';
 import about from './panels/about.js';
 import help from './panels/help.js';
 import exportsheet from './panels/export.js';
+import runstatus from './panels/runstatus.js';
 
 const ROUTES = ['home', 'design', 'results', 'variant', 'validation', 'impact',
   'export', 'library', 'about', 'help'];
@@ -181,6 +182,10 @@ async function runDesign(opts) {
   store.set({ designRunning: true });
   feedstock.render();
   renderPipeline();
+  // The overlay names the stages that are actually running, and quotes their
+  // sizes from the LAST run so its numbers are measured rather than guessed.
+  // On a first run it carries no numbers at all.
+  runstatus.start(st.design);
 
   try {
     const d = await api.design({
@@ -188,6 +193,7 @@ async function runDesign(opts) {
       gate_token: st.token,
       feedstock: store.feedstockPayload(),
     });
+    runstatus.finish(d);
     const keep = st.selectedVariantId
       && d.variants.some((v) => v.variant_id === st.selectedVariantId);
     store.set({
@@ -204,8 +210,11 @@ async function runDesign(opts) {
   } catch (err) {
     if (err instanceof ApiError && err.isGateLock) {
       // The server refused. Reflect that rather than keeping a stale result.
+      runstatus.fail('The validation gate refused this request (409). '
+        + 'The design path is locked until a gate run passes.');
       store.set({ designRunning: false, design: null, designLocked: true, token: null });
     } else {
+      runstatus.fail(err.message);
       store.set({ designRunning: false, error: err.message });
     }
   }
@@ -376,7 +385,22 @@ async function boot() {
       api.health(), api.scaffolds(), api.benchmark(), api.gate(),
       api.lcaParams(), api.provenance(),
     ]);
-    const first = (list.scaffolds[0] || {}).id;
+    // THE DEMO SCAFFOLD IS NAMED, NOT POSITIONAL.
+    //
+    // This was `scaffolds[0]`, which was correct for exactly as long as the
+    // library held one entry. Phase 8 grew it to six, the endpoint returns
+    // them sorted, and `[0]` became `ispetase_fast` - so the sidebar and the
+    // 3D viewer showed FAST-PETase and 7SH6 while `/api/design`, whose own
+    // default is `ispetase_wt`, went on computing against wild-type IsPETase.
+    // The screen disagreed with the numbers on it, silently.
+    //
+    // Wild type is the right default for a reason, not a preference: the
+    // benchmark is curated in 6EQE's author numbering, so it is the scaffold
+    // the validation gate's verdict actually covers.
+    const DEMO_SCAFFOLD = 'ispetase_wt';
+    const first = list.scaffolds.some((x) => x.id === DEMO_SCAFFOLD)
+      ? DEMO_SCAFFOLD
+      : (list.scaffolds[0] || {}).id;
     const detail = first ? await api.scaffold(first) : null;
 
     store.set({

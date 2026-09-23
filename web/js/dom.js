@@ -73,6 +73,25 @@ export function s(tag, attrs, ...kids) {
   return node;
 }
 
+/**
+ * A collapsed section. The rigour stays; the reading stops being compulsory.
+ *
+ * The validation screen ran to four screens of scrolling, and somebody who is
+ * not a specialist meets that wall and decides not to engage at all - which
+ * costs us the very material the wall was built to show. Nothing here is
+ * deleted, because a caveat reachable only by reading the source is not a
+ * caveat. It moves one click away, behind a summary that says what is inside,
+ * so the click is an informed one.
+ *
+ * `<details>` rather than a scripted accordion: keyboard reachable, findable
+ * by the browser's own search, and it prints open.
+ */
+export function more(summary, ...kids) {
+  const d = h('details', { class: 'more' }, h('summary', {}, summary));
+  add(d, kids);
+  return d;
+}
+
 export const el = (id) => document.getElementById(id);
 
 export function fill(id, ...kids) {
@@ -114,4 +133,4 @@ export function copyButton(getText, label = 'copy') {
   return [btn, flag];
 }
 
-export default { h, s, el, fill, kv, copyButton };
+export default { h, s, el, fill, kv, copyButton, more };

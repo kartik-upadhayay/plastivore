@@ -5,7 +5,7 @@
 // appear without its qualifications is one deploy away from being a results
 // table that does.
 
-import { h, fill } from '../dom.js';
+import { h, fill, more } from '../dom.js';
 import fmt from '../fmt.js';
 import * as store from '../store.js';
 import { summary as specSummary } from './feedstock.js';
@@ -399,11 +399,25 @@ function coverageRow(d) {
 // --------------------------------------------------------------------------
 
 function caveats(list) {
+  // THE FIRST ONE IS NEVER COLLAPSED. It is the one that says these are
+  // predictions and nothing has been made in a lab, and a judge who reads
+  // only one line has to read that line.
+  //
+  // The other twelve are real and stay reachable, but thirteen numbered
+  // paragraphs under a results table is a wall, and a wall gets skipped
+  // wholesale - including the first one. One click is a better trade than
+  // being scrolled past.
+  const [first, ...rest] = list;
   return h('div', { class: 'caveats' },
-    h('h3', {}, `What this is not (${list.length})`),
-    h('ol', {}, list.map((c, i) => h('li', { class: i === 0 ? 'first' : '' }, c))),
-    h('p', { class: 'small faint' },
-      'Emitted by the server with the result, not written into the page.'));
+    h('h3', {}, 'What this is not'),
+    h('ol', {}, h('li', { class: 'first' }, first)),
+    rest.length
+      ? more(`The other ${fmt.count(rest.length)}, in full`,
+        h('ol', { start: '2' }, rest.map((c) => h('li', {}, c))),
+        h('p', { class: 'small faint' },
+          'Emitted by the server with the result, not written into the page. '
+          + 'The renderer refuses to draw a shortlist that arrives without them.'))
+      : null);
 }
 
 export default { init, render, renderWhy };
