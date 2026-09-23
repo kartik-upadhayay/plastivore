@@ -104,6 +104,53 @@ def apply_overrides(spec: FeedstockSpec, overrides: list[str]) -> FeedstockSpec:
 # --------------------------------------------------------------------------
 
 
+
+def _stability_caveat() -> str:
+    """The thermostability stand-in, with the number it actually scores.
+
+    SHIP-CHECKLIST item 1's acceptance is that no ranked shortlist can be
+    obtained - CLI, API or export - without the unvalidated status of this
+    axis travelling with it. The caveats array is the one thing all three
+    surfaces carry, so it says so here, and it says it with the MEASURED rate
+    rather than an adjective.
+
+    The rate is read from the frozen benchmark at call time, so it cannot go
+    stale the way a number typed into a string would.
+    """
+    from plastivore.validation.gate import stability_status
+
+    try:
+        st = stability_status()
+    except Exception:
+        # A caveat is not worth failing a run over, but it is worth refusing
+        # to soften: if the measurement is unavailable, say that rather than
+        # dropping the warning.
+        return (
+            "ProteinMPNN measures designability given structure, NOT catalytic "
+            "activity, and is used here as a stand-in for thermostability. Its "
+            "sign agreement against the benchmark could not be read for this "
+            "run, so treat the axis as unvalidated."
+        )
+
+    ranks = st["ranking_stand_in"] or {}
+    proxy = st["proxy"] or {}
+    thr = st["threshold"]
+    return (
+        f"THE THERMOSTABILITY AXIS IS UNVALIDATED, and this ranking leans on "
+        f"it. ProteinMPNN measures designability given structure, not free "
+        f"energy. Used as the stand-in that shifts each variant's predicted "
+        f"optimum temperature, it recovers the published direction on "
+        f"{ranks.get('agreed', 0):.0f}/{ranks.get('n', 0):.0f} thermostability "
+        f"entries ({ranks.get('rate', float('nan')):.1%}); the penalised "
+        f"stability proxy scores {proxy.get('agreed', 0):.0f}/"
+        f"{proxy.get('n', 0):.0f} ({proxy.get('rate', float('nan')):.1%}). Both "
+        f"are below the project's own {thr:.0%} threshold, and an ablation over "
+        f"every combination of the five weights found none that clears it "
+        f"(scripts/ablate_stability.py). Rankings that depend on the thermal "
+        f"term inherit this."
+    )
+
+
 def run_design(
     scaffold_id: str,
     spec: FeedstockSpec,
@@ -309,8 +356,7 @@ def run_design(
             ]
         ),
         "ESM-2 masked marginals measure evolutionary likelihood, not activity.",
-        "ProteinMPNN measures designability given structure, NOT catalytic "
-        "activity. Phase 3 uses it as a stand-in for thermostability.",
+        _stability_caveat(),
         *lca.caveats(),
     ]
     if include_combinations:

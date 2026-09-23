@@ -209,6 +209,42 @@ class SignAgreement:
         }
 
 
+# --------------------------------------------------------------------------
+# THE QUANTITY THE RANKING ACTUALLY USES
+# --------------------------------------------------------------------------
+#
+# `stability_proxy` is validated and reported, and it is NOT what the shortlist
+# leans on. The ranking's thermostability stand-in is the RAW ProteinMPNN
+# log-ratio, which `FeedstockModel.effective_topt_c` uses to shift each
+# variant's predicted optimum temperature. Validating one function while
+# ranking on another is how a measured failure ends up describing nothing that
+# ships, so this measures the one that ships.
+#
+# `scripts/ablate_stability.py` established the numbers: raw MPNN agrees on
+# 8/14 published thermostability directions (57.1%), the full proxy on 7/14
+# (50.0%), and NO combination of the five weights clears the proxy's own 60%
+# threshold. Three of the four penalties change nothing at all on this
+# benchmark; the volume penalty is the only one that moves the number, and it
+# moves it down. Six of the seven failures have a NEGATIVE MPNN score where the
+# published effect was stabilising - which is ProteinMPNN measuring
+# designability rather than free energy, exactly as its own caveat says.
+
+RANKING_STAND_IN = "raw ProteinMPNN log-ratio (FeedstockModel.effective_topt_c)"
+
+
+def ranking_stand_in_agreement(
+    records: Sequence[tuple[str, str, float]],
+) -> SignAgreement:
+    """Sign agreement for the stand-in the SHORTLIST uses.
+
+    Same test, same entries, same threshold as `sign_agreement`; the only
+    difference is that the value passed in is the raw MPNN score rather than
+    the penalised proxy. Kept as its own function so the two can never be
+    quietly conflated in a report.
+    """
+    return sign_agreement(records)
+
+
 def sign_agreement(
     records: Sequence[tuple[str, str, float]],
 ) -> SignAgreement:

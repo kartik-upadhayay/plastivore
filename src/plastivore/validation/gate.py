@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import secrets
+from functools import lru_cache
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
@@ -33,7 +34,13 @@ import numpy as np
 from plastivore import hashing
 from plastivore.errors import GateNotPassed
 from plastivore.registry import scaffolds
-from plastivore.score.stability import SignAgreement, sign_agreement, stability_proxy
+from plastivore.score.stability import (
+    RANKING_STAND_IN,
+    SignAgreement,
+    ranking_stand_in_agreement,
+    sign_agreement,
+    stability_proxy,
+)
 from plastivore.types import BenchmarkVariant, Label, Verdict
 from plastivore.validation.benchmark import Benchmark, FreezeProof, load_benchmark
 from plastivore.validation.enrichment import (
@@ -77,6 +84,35 @@ class GateToken:
         }
 
 
+
+@lru_cache(maxsize=4)
+def stability_status(scaffold_id: str = "ispetase_wt") -> dict[str, Any]:
+    """The two sign-agreement rates, without the permutation test.
+
+    `run_design` quotes these in its caveats, so the number a shortlist ships
+    with is MEASURED rather than written down. Cached because it is a pure
+    function of the frozen benchmark, the frozen weights and a Layer A tensor -
+    nothing about a feedstock reaches it.
+
+    Returns the proxy's rate on its claimed axis, the ranking stand-in's rate
+    on the same entries, and the threshold both are judged against.
+    """
+    from plastivore.score.stability import CLAIM_THRESHOLD
+
+    g = run_gate(scaffold_id)
+    def _rate(sa):
+        if sa is None:
+            return None
+        d = sa.by_axis.get("thermostability")
+        return None if d is None else d
+    return {
+        "threshold": CLAIM_THRESHOLD,
+        "proxy": _rate(g.stability),
+        "ranking_stand_in": _rate(g.ranking_stand_in),
+        "what_ranks": RANKING_STAND_IN,
+    }
+
+
 @dataclass
 class GateResult:
     overall: Verdict
@@ -92,6 +128,11 @@ class GateResult:
     scaffold_id: str
     reason: str
     caveats: list[str] = field(default_factory=list)
+    # `stability` above is the proxy UNDER TEST. This is the stand-in the
+    # shortlist actually leans on, measured the same way on the same entries -
+    # because validating one function while ranking on another reports a
+    # failure about nothing that ships.
+    ranking_stand_in: SignAgreement | None = None
 
     @property
     def passed(self) -> bool:
@@ -117,6 +158,13 @@ class GateResult:
             "enrichment": self.enrichment.as_dict(),
             "stability_sign_agreement": (
                 self.stability.as_dict() if self.stability else None
+            ),
+            # Reported separately and never merged with the line above: one is
+            # the proxy under test, the other is the stand-in the shortlist
+            # leans on, and they do not score the same.
+            "ranking_stand_in": (
+                {"what": RANKING_STAND_IN, **self.ranking_stand_in.as_dict()}
+                if self.ranking_stand_in else None
             ),
             "token": self.token.as_dict() if self.token else None,
             "caveats": self.caveats,
@@ -323,6 +371,7 @@ def run_gate(
 
     # ---- stability sign agreement (reported, non-gating) --------------
     records: list[tuple[str, str, float]] = []
+    stand_in_records: list[tuple[str, str, float]] = []
     for e in bench.entries:
         if e.scaffold_id != scaffold_id or e.is_epistatic_set:
             continue
@@ -345,7 +394,12 @@ def run_gate(
         )
         if e.effect_direction in ("increase", "decrease"):
             records.append((axis, e.effect_direction, proxy))
+            # The same entry, scored by the quantity the ranking uses.
+            stand_in_records.append((axis, e.effect_direction, mp))
     stability = sign_agreement(records) if records else None
+    stand_in = (
+        ranking_stand_in_agreement(stand_in_records) if stand_in_records else None
+    )
 
     verdict, conditions, failed, reason = _decide(enr, c)
 
@@ -389,6 +443,7 @@ def run_gate(
         enrichment=enr,
         freeze_proof=bench.freeze_proof,
         stability=stability,
+        ranking_stand_in=stand_in,
         benchmark_sha256=bench.sha256,
         benchmark_entry_count=len(bench.entries),
         criterion_version=c.raw.get("criterion_version", "v1"),

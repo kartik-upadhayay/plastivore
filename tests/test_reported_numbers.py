@@ -323,3 +323,87 @@ def test_the_same_feedstock_gives_a_bit_identical_ranking():
         r["candidate"].label for r in b["shortlist"]
     ]
     assert [r["fit"] for r in a["shortlist"]] == [r["fit"] for r in b["shortlist"]]
+
+
+# --------------------------------------------------------------------------
+# SHIP-CHECKLIST items 1-3: the unvalidated axis cannot be escaped
+# --------------------------------------------------------------------------
+
+
+def test_the_gate_measures_what_the_ranking_uses_not_only_the_proxy():
+    """Validating one function while ranking on another proves nothing.
+
+    `stability_proxy` is the thing under test and is NOT in the ranking path -
+    it is imported only by the gate. The shortlist's thermostability stand-in
+    is the raw ProteinMPNN log-ratio, via
+    `FeedstockModel.effective_topt_c`. Both are now measured on the same
+    entries, and they do not score the same.
+    """
+    from plastivore.validation.gate import run_gate
+
+    g = run_gate()
+    assert g.ranking_stand_in is not None, "the shipped stand-in must be measured"
+    proxy = g.stability.by_axis["thermostability"]
+    ranks = g.ranking_stand_in.by_axis["thermostability"]
+
+    assert proxy["n"] == ranks["n"], "both must be scored on the same entries"
+    # Neither clears the project's own bar. If either ever does, that is a
+    # finding to be confirmed on held-out data, not a reason to delete this.
+    from plastivore.score.stability import CLAIM_THRESHOLD
+
+    assert proxy["rate"] < CLAIM_THRESHOLD
+    assert ranks["rate"] < CLAIM_THRESHOLD
+
+    d = g.as_dict()
+    assert d["ranking_stand_in"]["what"], "the payload must name which quantity"
+
+
+def test_no_shortlist_can_be_obtained_without_the_unvalidated_status(design):
+    """SHIP-CHECKLIST item 1's acceptance, on the surface all three share.
+
+    CLI, API and export all carry `caveats` verbatim, so a caveat here is a
+    caveat everywhere. It must name the axis, say it is unvalidated, and quote
+    the MEASURED rate rather than an adjective.
+    """
+    hits = [c for c in design["caveats"] if "THERMOSTABILITY AXIS IS UNVALIDATED" in c]
+    assert len(hits) == 1, "exactly one, and it must be there"
+    text = hits[0]
+
+    assert "8/14" in text or "7/14" in text, "the caveat must carry the count"
+    assert "%" in text, "and the rate"
+    assert "60%" in text, "and the threshold it is judged against"
+    assert "ablate_stability" in text, "and where the ablation lives"
+
+
+def test_the_measured_rate_is_read_not_typed():
+    """A number written into a string goes stale the moment the data moves."""
+    src = (PATHS.root / "src" / "plastivore" / "cli.py").read_text(encoding="utf-8")
+    body = src.split("def _stability_caveat(")[1].split("\ndef ")[0]
+    assert "stability_status()" in body, "the rate must be read from the gate"
+    for typed in ("57.1", "50.0", "8/14", "7/14"):
+        assert typed not in body, (
+            f"{typed!r} is hardcoded in the caveat; it must come from the "
+            f"measurement so it cannot drift from the benchmark"
+        )
+
+
+def test_the_concept_note_no_longer_promises_a_ddg_module():
+    """It is externally distributed, and the code declines to provide this.
+
+    Every surviving mention must be a denial - "not a ddG" - rather than a
+    promise.
+    """
+    html = (PATHS.root / "docs" / "product" / "concept-note.html").read_text(
+        encoding="utf-8"
+    )
+    for line in html.splitlines():
+        if "ΔΔG" not in line:
+            continue
+        low = line.lower()
+        assert "not a" in low or "explicitly not" in low, (
+            f"a bare ddG claim survives in the concept note: {line.strip()[:120]}"
+        )
+
+    # And the honest result is stated, not merely the absence of the claim.
+    assert "does not meet this bar" in html
+    assert "NOT SUPPORTED" in html

@@ -317,7 +317,7 @@
   <rect x="438" y="96" width="126" height="108" rx="4" fill="#e6f2ee" stroke="#bcd9d0" stroke-width="1"/>
   <text x="450" y="115" font-size="8" font-weight="700" fill="#0d5c4a">03</text>
   <text x="450" y="131" font-size="10.5" font-weight="700" fill="#14201c">Prediction</text>
-  <text x="450" y="149" font-size="8" fill="#4a5b55">Stability ΔΔG, active-site</text>
+  <text x="450" y="149" font-size="8" fill="#4a5b55">Designability proxy, active-site</text>
   <text x="450" y="161" font-size="8" fill="#4a5b55">integrity, feedstock fit —</text>
   <text x="450" y="173" font-size="8" fill="#4a5b55">ranked as a Pareto front,</text>
   <text x="450" y="185" font-size="8" fill="#4a5b55">not a single score</text>
@@ -379,7 +379,7 @@
   <tbody>
     <tr><td><strong>Enrichment</strong></td><td>Does the pipeline rank known beneficial mutations above random mutants at the same positions?</td><td>Primary metric. Statistically significant enrichment over a matched random baseline.</td></tr>
     <tr><td><strong>Recovery</strong></td><td>Do specific known substitutions appear in the top-ranked output?</td><td>Secondary. Reported honestly whether hit or missed.</td></tr>
-    <tr><td><strong>Stability sanity</strong></td><td>Does the ΔΔG module reproduce the direction of published stability changes?</td><td>Correct sign on a majority of annotated cases.</td></tr>
+    <tr><td><strong>Stability sanity</strong></td><td>Does the stability <em>proxy</em> — a burial-weighted structural log-likelihood in arbitrary units, not a force field and not a ΔΔG — reproduce the direction of published stability changes?</td><td>Sign agreement is its only quantitative claim. <strong>Result: it does not meet this bar.</strong> 7/14 on thermostability (50%), against a 60% threshold set in advance; the raw ProteinMPNN stand-in the ranking uses scores 8/14 (57%). An ablation over all five weights found no configuration that clears it. Reported as NOT SUPPORTED wherever the axis appears.</td></tr>
     <tr><td><strong>Ablation</strong></td><td>Does structural conditioning beat sequence likelihood alone?</td><td>Measured, reported either way.</td></tr>
   </tbody>
 </table>
@@ -425,8 +425,8 @@
   <tbody>
     <tr><td class="hrs">01</td><td>Scaffold library</td><td>Curate characterised PET hydrolases from public sequence and structure databases; fix the held-out ground-truth benchmark set before writing any scoring code.</td></tr>
     <tr><td class="hrs">02</td><td>Mutation scanner</td><td>Protein language model masked-marginal scoring across the full single-mutant landscape. One forward pass per residue position, so a ~290-residue enzyme costs hundreds of passes, not thousands — minutes on this GPU.</td></tr>
-    <tr><td class="hrs">03</td><td>Stability module</td><td>Structure-conditioned ΔΔG prediction. Models in this class are small (single-digit million parameters) and are not the memory bottleneck.</td></tr>
-    <tr><td class="hrs">04</td><td>Pareto ranker</td><td>Multi-objective ranking across activity proxy, stability, and feedstock-condition weighting; front extraction and operating-point selection.</td></tr>
+    <tr><td class="hrs">03</td><td>Stability module</td><td>Structure-conditioned scoring used as a <em>proxy</em> for tolerated substitution — explicitly not a ΔΔG, no force field, arbitrary units. ProteinMPNN measures designability given structure, which is why the axis fails its own sign test and is reported as unvalidated rather than presented as stability.</td></tr>
+    <tr><td class="hrs">04</td><td>Pareto ranker</td><td>Multi-objective ranking across an evolutionary-likelihood axis and a feedstock-fit axis, the latter carrying the designability stand-in as its thermal term; front extraction and knee selection. The stand-in is unvalidated and every shortlist says so.</td></tr>
     <tr><td class="hrs">05</td><td>Validation notebook</td><td>The enrichment test, the random-mutant baseline, the ablation. This is the proof, and it gates everything downstream of it.</td></tr>
     <tr><td class="hrs">06</td><td>Life-cycle calculator</td><td>Parameter table, range propagation, per-variant CO₂e and energy estimates.</td></tr>
     <tr><td class="hrs">07</td><td>Web application</td><td>Feedstock input, pipeline run view, ranked results, 3D structure viewer with mutation positions, carbon panel.</td></tr>
