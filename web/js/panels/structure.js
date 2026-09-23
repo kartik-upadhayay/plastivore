@@ -110,17 +110,53 @@ function track(sc, marked) {
       h('span', {}, h('i', { style: { background: 'var(--amber)' } }), 'selected substitutions')));
 }
 
+// --------------------------------------------------------------------------
+// WHAT MOVES GOES FIRST.
+//
+// This panel led with three numbers - distance to the triad, burial,
+// active-site zone - and every one is a property of WHERE the chosen
+// substitutions sit. They are real and worth showing. But none is a function
+// of the feedstock, so they hold still while the sliders move, and two
+// presets whose winners share a position report an identical distance. A
+// headline number that does not respond to the inputs is exactly how a
+// working app persuades somebody it is hardcoded.
+//
+// So the row is split and both halves say which they are. Fit and the carbon
+// interval swing about ninetyfold across the five presets; the geometry moves
+// only when the winning variant moves, which is the honest thing to say about
+// geometry.
+// --------------------------------------------------------------------------
+
+function metric(value, label, cls) {
+  return h('div', { class: 'metric' },
+    h('span', { class: `v ${cls || ''}` }, value),
+    h('span', { class: 'l' }, label));
+}
+
 function variantFacts(v) {
-  return h('div', { class: 'metrics', style: { marginTop: '12px' } },
-    h('div', { class: 'metric' },
-      h('span', { class: 'v accent' }, fmt.angstrom(v.min_triad_distance_A)),
-      h('span', { class: 'l' }, 'min Cα–Cα to the triad')),
-    h('div', { class: 'metric' },
-      h('span', { class: 'v' }, fmt.num(v.burial, 2)),
-      h('span', { class: 'l' }, 'burial')),
-    h('div', { class: 'metric' },
-      h('span', { class: 'v' }, v.active_site_zone.replace('_', ' ')),
-      h('span', { class: 'l' }, 'active-site zone')));
+  const fit = v.objectives.find((o) => o.name === 'feedstock_fit') || {};
+  const esm = v.objectives.find((o) => o.name === 'intrinsic_likelihood') || {};
+
+  return h('div', {},
+    h('div', { class: 'factrow' },
+      h('span', { class: 'factlab' }, 'Responds to the feedstock you set'),
+      h('div', { class: 'metrics' },
+        metric(fmt.fit(fit.raw), 'feedstock fit', 'accent'),
+        metric(fmt.interval(v.co2e_per_tonne, { withUnit: false }),
+          'kg CO₂e avoided per tonne', 'accent'),
+        metric(fmt.num(esm.percentile, 1), 'ESM-2 percentile'))),
+
+    h('div', { class: 'factrow' },
+      h('span', { class: 'factlab' }, 'Where the substitutions sit'),
+      h('div', { class: 'metrics' },
+        metric(fmt.angstrom(v.min_triad_distance_A), 'min Cα–Cα to the triad'),
+        metric(fmt.num(v.burial, 2), 'burial'),
+        metric(v.active_site_zone.replace('_', ' '), 'active-site zone')),
+      h('p', { class: 'factnote' },
+        'Geometry, read off the deposited coordinates. It changes when the '
+        + 'winning variant changes, not when a slider does — so if it holds '
+        + 'still while the numbers above move, that is the structure being '
+        + 'the same structure.')));
 }
 
 // --------------------------------------------------------------------------

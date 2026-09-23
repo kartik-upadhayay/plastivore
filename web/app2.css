@@ -868,10 +868,21 @@ button.primary { border-color: var(--accent); }
  * click and shows that something changed, then gets out of the way.
  */
 
-.view.on { animation: view-in .22s cubic-bezier(.2, .7, .3, 1) both; }
+/* 6px over 220ms was technically a transition and perceptually nothing, so
+   the screens still read as a slide deck. This is far enough to register as
+   movement and short enough that nobody waits for it. */
+.view.on { animation: view-in .34s cubic-bezier(.16, .84, .32, 1) both; }
 @keyframes view-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(16px); }
   to   { opacity: 1; transform: none; }
+}
+
+/* The eyebrow and the headline arrive a beat after the body, which is what
+   makes a screen feel assembled rather than swapped. One stagger, not a
+   cascade on every element. */
+.view.on > .eyebrowbar { animation: view-in .34s cubic-bezier(.16, .84, .32, 1) both; }
+.view.on > h1, .view.on > .lede, .view.on > .banner {
+  animation: view-in .42s cubic-bezier(.16, .84, .32, 1) .05s both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -962,4 +973,27 @@ button.primary { border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .more > summary::before { transition: none; }
   .more > *:not(summary) { animation: none; }
+}
+
+/* ============================================ WHAT MOVES, AND WHAT DOES NOT ==
+ *
+ * The structure panel used to lead with three numbers that are properties of
+ * WHERE the substitutions sit - triad distance, burial, zone. They are real
+ * and they are worth showing, but none of them is a function of the feedstock,
+ * so they barely move when the sliders do. Reading a headline metric that sits
+ * still while you change the inputs is exactly how a working app convinces
+ * somebody it is hardcoded.
+ *
+ * So the row is split and both halves are labelled. What responds is on top.
+ */
+.factrow { margin: 14px 0 0; }
+.factrow + .factrow { margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--rule); }
+.factlab {
+  display: block; font-size: 10.5px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--ink-faint); margin-bottom: 7px;
+}
+.factrow .metrics { margin: 0; }
+.factnote {
+  margin: 8px 0 0; font-size: 11.5px; line-height: 1.5;
+  color: var(--ink-faint); max-width: 64ch;
 }

@@ -195,11 +195,13 @@ function applyPreset(id) {
   const p = store.PRESETS[id];
   store.set({ feedstock: { ...store.DEFAULT_FEEDSTOCK, ...p.spec } });
   render();
-  // A preset is a deliberate ask, and the whole point of having five is
-  // watching the answer change - so this one gets the overlay. Dragging a
-  // slider does not: it reruns on a 220 ms debounce and an overlay would
-  // cover the control being dragged.
-  if (!store.get().designLocked) onRun({ progress: true });
+  // NO OVERLAY HERE. A preset's job is to move the sliders to an operating
+  // point so you can SEE where they landed - covering them with a loading
+  // screen hides the one thing the click was for. The re-run still happens;
+  // it just happens quietly, the way a slider change does.
+  //
+  // The overlay belongs to Run, and only to Run.
+  if (!store.get().designLocked) onRun();
 }
 
 function pinCurrent() {
