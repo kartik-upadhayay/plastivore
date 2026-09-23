@@ -640,3 +640,49 @@ def test_the_presets_span_the_axis_that_reorders_the_ranking():
     assert max(temps) - min(temps) >= 20, (
         f"presets must span the response range, got {temps}"
     )
+
+
+def test_the_run_overlay_can_never_block_a_click_it_does_not_own():
+    """It fades with `animation-fill-mode: both`, which leaves it LAID OUT.
+
+    Invisible but present, `inset: 0`, on top of everything — so after the
+    first run the whole app looked fine and answered nothing. Every link on
+    the landing page was dead and there was no way to see why.
+
+    Two guards, because one of them is a timer and timers get missed: the base
+    rule is `pointer-events: none`, and the leaving class is removed once the
+    animation ends.
+    """
+    css = read(WEB / "app2.css")
+    block = css.split(".runstatus {")[1].split("}")[0]
+    assert "pointer-events: none" in block, (
+        "the resting overlay must not intercept pointer events"
+    )
+    on = css.split(".runstatus.on {")[1].split("}")[0]
+    assert "pointer-events: auto" in on, "it must accept them while it is up"
+
+    js = read(WEB / "js" / "panels" / "runstatus.js")
+    assert "classList.remove('leaving')" in js, (
+        "the leaving class keeps `display: flex`, so it has to be taken off"
+    )
+
+
+def test_the_overlay_is_opt_in_so_it_cannot_play_on_page_load():
+    """Boot auto-runs a design, and sliders re-run on a debounce.
+
+    Firing the overlay on every call meant it played on refresh and on every
+    nudge of a control — so the one moment it exists for, pressing Run, was
+    the moment it was least associated with.
+    """
+    main = read(WEB / "js" / "main.js")
+    assert "opts && opts.progress" in main, "progress must be requested, not assumed"
+    assert "if (showProgress) runstatus.start" in main
+
+    feed = read(WEB / "js" / "panels" / "feedstock.js")
+    assert "navigate: true, progress: true" in feed, "the Run button asks for it"
+    # ...and the slider debounce does not.
+    body = feed.split("function setField(")[1].split("\n}")[0]
+    assert "progress" not in body, (
+        "a slider re-runs on a debounce; an overlay would cover the control "
+        "being dragged"
+    )

@@ -180,7 +180,14 @@ function hide() {
   if (!host) return;
   host.classList.add('leaving');
   host.classList.remove('on');
-  setTimeout(() => { if (host) fill(host); }, 260);
+  setTimeout(() => {
+    if (!host) return;
+    // BOTH of these, and the order matters. Emptying the children alone left
+    // the host itself laid out with `display: flex` from `.leaving`, so an
+    // invisible full-screen sheet stayed over the page and ate every click.
+    host.classList.remove('leaving');
+    fill(host);
+  }, 260);
 }
 
 export default { start, finish, fail };

@@ -182,10 +182,20 @@ async function runDesign(opts) {
   store.set({ designRunning: true });
   feedstock.render();
   renderPipeline();
-  // The overlay names the stages that are actually running, and quotes their
-  // sizes from the LAST run so its numbers are measured rather than guessed.
-  // On a first run it carries no numbers at all.
-  runstatus.start(st.design);
+  // THE OVERLAY BELONGS TO A DELIBERATE RUN, and only to one.
+  //
+  // It first went up on every call, which meant it played on page load - boot
+  // auto-runs a design when the gate is already open - and again on every
+  // nudge of a slider, which live-reruns on a debounce. So the one moment it
+  // exists for, pressing Run, was the moment it was least associated with.
+  //
+  // `progress` is passed by the Run button and by the presets, because those
+  // are the two places somebody asks for an answer and waits for it. The
+  // startup run and the slider reruns stay silent: the pipeline strip on the
+  // feedstock screen already shows those, in place, without covering the
+  // control being dragged.
+  const showProgress = !!(opts && opts.progress);
+  if (showProgress) runstatus.start(st.design);
 
   try {
     const d = await api.design({
@@ -193,7 +203,7 @@ async function runDesign(opts) {
       gate_token: st.token,
       feedstock: store.feedstockPayload(),
     });
-    runstatus.finish(d);
+    if (showProgress) runstatus.finish(d);
     const keep = st.selectedVariantId
       && d.variants.some((v) => v.variant_id === st.selectedVariantId);
     store.set({
@@ -210,11 +220,13 @@ async function runDesign(opts) {
   } catch (err) {
     if (err instanceof ApiError && err.isGateLock) {
       // The server refused. Reflect that rather than keeping a stale result.
-      runstatus.fail('The validation gate refused this request (409). '
-        + 'The design path is locked until a gate run passes.');
+      if (showProgress) {
+        runstatus.fail('The validation gate refused this request (409). '
+          + 'The design path is locked until a gate run passes.');
+      }
       store.set({ designRunning: false, design: null, designLocked: true, token: null });
     } else {
-      runstatus.fail(err.message);
+      if (showProgress) runstatus.fail(err.message);
       store.set({ designRunning: false, error: err.message });
     }
   }

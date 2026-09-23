@@ -119,7 +119,7 @@ function designSpace(st) {
         // Pressing Run is a request to SEE the result, so it goes there.
         // A slider nudge re-runs in place: yanking the view out from under
         // someone mid-drag would make the panel unusable.
-        class: 'primary', onclick: () => onRun({ navigate: true }),
+        class: 'primary', onclick: () => onRun({ navigate: true, progress: true }),
         disabled: st.designLocked || st.designRunning,
       }, st.designRunning ? 'running…' : 'Run PLASTIVORE →'),
       h('div', { class: 'after' },
@@ -195,7 +195,11 @@ function applyPreset(id) {
   const p = store.PRESETS[id];
   store.set({ feedstock: { ...store.DEFAULT_FEEDSTOCK, ...p.spec } });
   render();
-  if (!store.get().designLocked) onRun();
+  // A preset is a deliberate ask, and the whole point of having five is
+  // watching the answer change - so this one gets the overlay. Dragging a
+  // slider does not: it reruns on a 220 ms debounce and an overlay would
+  // cover the control being dragged.
+  if (!store.get().designLocked) onRun({ progress: true });
 }
 
 function pinCurrent() {

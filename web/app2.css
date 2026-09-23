@@ -777,8 +777,18 @@ button.primary { border-color: var(--accent); }
   /* scrim: the app stays legible underneath, so the overlay reads as work in
      front of the page rather than as a different screen. */
   background: rgba(12, 22, 19, .58);
+  /* NEVER EATS A CLICK IT DOES NOT OWN.
+     `.leaving` animates to opacity 0 with fill-mode `both`, which leaves the
+     element invisible but STILL LAID OUT. Without this it sat over the whole
+     page as a transparent sheet and swallowed every click - the app looked
+     fine and answered nothing. Belt and braces: the class is also removed
+     once the animation ends. */
+  pointer-events: none;
 }
-.runstatus.on { display: flex; animation: rs-in .18s ease-out both; }
+.runstatus.on {
+  display: flex; pointer-events: auto;
+  animation: rs-in .18s ease-out both;
+}
 .runstatus.leaving { display: flex; animation: rs-out .24s ease-in both; }
 
 @keyframes rs-in  { from { opacity: 0; } to { opacity: 1; } }
