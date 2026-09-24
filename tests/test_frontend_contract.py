@@ -513,12 +513,25 @@ def test_the_fit_column_is_not_rendered_at_a_fixed_four_decimals():
         )
 
 
-def test_the_shortlist_is_a_shortlist():
-    """Fifty rows is the search output with a cut-off, not a shortlist."""
+def test_the_shortlist_is_about_the_size_of_the_front():
+    """Fifty was the search output with a cut-off. Ten threw the answer away.
+
+    Front 1 holds 20-23 candidates at the operating points the presets cover,
+    so a shortlist near twenty is ESSENTIALLY THE NON-DOMINATED FRONT rather
+    than an arbitrary slice of it - which is a claim that can be made out
+    loud, where "the top ten" is not.
+
+    The bound is a range, not a number, because the right value is a property
+    of the front rather than a preference.
+    """
     src = read(WEB / "js" / "main.js")
     m = re.search(r"const TOP_K = (\d+)", src)
     assert m, "TOP_K must stay a named constant"
-    assert int(m.group(1)) <= 12, "a demo shortlist nobody scrolls"
+    k = int(m.group(1))
+    assert 15 <= k <= 25, (
+        f"TOP_K is {k}; it should track the size of front 1 (~20-23), so that "
+        f"the table is the front rather than a cut through it"
+    )
 
 
 # --------------------------------------------------------------------------

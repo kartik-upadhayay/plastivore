@@ -11,12 +11,16 @@ import csv
 import hashlib
 import io
 import json
+import pathlib
 
 import pytest
 
 from plastivore.cli import run_design
 from plastivore.export import CSV_COLUMNS, build_bundle, write_bundle
-from plastivore.export.ordersheet import FORBIDDEN_COLUMN_WORDS
+from plastivore.export.ordersheet import (
+    FORBIDDEN_COLUMN_WORDS,
+    INTERVAL_WORD_EXEMPT,
+)
 from plastivore.types import FeedstockSpec
 
 
@@ -48,6 +52,8 @@ def test_no_column_collapses_an_interval_to_one_number():
     reaches a slide.
     """
     for col in CSV_COLUMNS:
+        if col in INTERVAL_WORD_EXEMPT:
+            continue        # named exception, justified at its definition
         low = col.lower()
         for bad in FORBIDDEN_COLUMN_WORDS:
             assert bad not in low, f"column {col!r} collapses an interval"
@@ -251,3 +257,31 @@ def test_the_bundle_lands_in_a_folder_named_by_its_content(design, tmp_path):
     assert sorted(p.name for p in b.files["shortlist.csv"].parent.iterdir()) == [
         "run_manifest.json", "shortlist.csv", "shortlist.fasta",
     ]
+
+
+def test_the_interval_word_exemption_stays_narrow_and_justified():
+    """An exception list is only safe while it is small and argued.
+
+    One column is allowed to say "mean": the per-substitution mean, which is a
+    sum divided by a count rather than an interval collapsed to a midpoint. If
+    this list ever grows, the word ban has stopped being a tripwire.
+    """
+    assert INTERVAL_WORD_EXEMPT == {"esm2_per_substitution_mean"}
+    assert all(c in CSV_COLUMNS for c in INTERVAL_WORD_EXEMPT)
+
+    src = (
+        pathlib.Path(__file__).resolve().parents[1]
+        / "src" / "plastivore" / "export" / "ordersheet.py"
+    ).read_text(encoding="utf-8")
+    block = src.split("INTERVAL_WORD_EXEMPT")[0][-1200:]
+    assert "not that" in block.lower() or "is not" in block.lower(), (
+        "the exemption must carry the reason it is not an interval collapse"
+    )
+
+
+def test_the_per_substitution_mean_is_the_sum_over_n(rows):
+    """The column has to be what its name says, on every row."""
+    for r in rows:
+        total = float(r["esm2_masked_marginal_raw"])
+        n = int(r["n_mutations"])
+        assert abs(float(r["esm2_per_substitution_mean"]) - total / n) < 1e-4

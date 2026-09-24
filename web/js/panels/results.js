@@ -320,8 +320,20 @@ function table(d, selected) {
           ? h('span', { class: 'sub' }, `${v.warnings.length} warning${v.warnings.length > 1 ? 's' : ''}`)
           : null),
       h('td', { class: 'n' }, fmt.count(v.n_mutations)),
+      // THE SUM AND THE MEAN, TOGETHER.
+      //
+      // The additivity caveat says the per-substitution mean is shown
+      // alongside the sum. It was - in the CLI report only, so on this screen
+      // and in the export the app promised a number it did not display.
+      //
+      // It is also the only fair way to compare a two-mutant against a
+      // five-mutant here. The sum grows with the number of substitutions by
+      // construction, which is why the front fills with five-mutation
+      // combinations; the mean is what says whether each substitution is
+      // pulling its weight.
       h('td', { class: 'n' }, fmt.score(esm.raw),
-        h('span', { class: 'sub' }, `${fmt.num(esm.percentile, 1)} pct`)),
+        h('span', { class: 'sub' },
+          `${fmt.num(esm.percentile, 1)} pct · ${fmt.score(esm.raw / v.n_mutations, 2)}/mut`)),
       h('td', { class: 'n' }, fmt.fit(fit.raw)),
       h('td', { class: 'n' }, fmt.count(v.pareto_rank),
         v.boundary_point ? h('span', { class: 'sub' }, 'boundary') : null),

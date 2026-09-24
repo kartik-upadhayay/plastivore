@@ -73,6 +73,15 @@ let startedAt = 0;
 let settled = null;     // the payload, once it lands
 let closing = false;
 
+// Resolves when the overlay has finished leaving. The caller navigates on
+// THIS rather than on the response, because the response lands at ~450 ms and
+// the sequence runs to ~900: switching screens on arrival revealed the
+// results page UNDERNEATH the scrim, so you watched it sit there through a
+// translucent sheet and the loading state looked like decoration over a page
+// that was already done.
+let doneResolve = null;
+let donePromise = Promise.resolve();
+
 function ensureHost() {
   if (host && host.isConnected) return host;
   host = document.createElement('div');
@@ -88,6 +97,7 @@ export function start(previous) {
   startedAt = performance.now();
   settled = null;
   closing = false;
+  donePromise = new Promise((res) => { doneResolve = res; });
 
   const node = ensureHost();
   node.classList.remove('leaving');
@@ -143,9 +153,20 @@ function tick(now) {
   raf = requestAnimationFrame(tick);
 }
 
-/** Called when the response lands. The overlay may still be mid-sequence. */
+/**
+ * Called when the response lands. The overlay may still be mid-sequence.
+ *
+ * Returns a promise that resolves once it has actually gone, so the caller
+ * can hold the screen change until there is nothing in front of it.
+ */
 export function finish(design) {
   settled = design || {};
+  return donePromise;
+}
+
+/** For callers that need to wait without having a payload to hand. */
+export function closed() {
+  return donePromise;
 }
 
 export function fail(message) {
@@ -187,7 +208,9 @@ function hide() {
     // invisible full-screen sheet stayed over the page and ate every click.
     host.classList.remove('leaving');
     fill(host);
+    // Only now is the screen clear. Anything waiting to navigate goes here.
+    if (doneResolve) { doneResolve(); doneResolve = null; }
   }, 260);
 }
 
-export default { start, finish, fail };
+export default { start, finish, fail, closed };

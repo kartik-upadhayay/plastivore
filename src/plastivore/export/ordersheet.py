@@ -62,6 +62,10 @@ CSV_COLUMNS: tuple[str, ...] = (
     "min_triad_dist_A",
     "burial_0_to_1",
     "esm2_masked_marginal_raw",
+    # The sum divided by the number of substitutions. Shipped beside the
+    # sum because the sum GROWS WITH n by construction, so comparing a
+    # two-mutant with a five-mutant on it alone is comparing lengths.
+    "esm2_per_substitution_mean",
     "esm2_masked_marginal_percentile",
     "feedstock_fit_raw_0_to_1",
     "co2e_per_tonne_low_kg",
@@ -80,6 +84,22 @@ FORBIDDEN_COLUMN_WORDS = (
     "mean", "midpoint", "mid_", "_mid", "centre", "center", "average",
     "expected", "typical", "best_estimate",
 )
+
+# THE ONE COLUMN ALLOWED TO CARRY A BANNED WORD, named rather than excused.
+#
+# The ban exists to stop an INTERVAL being collapsed into a single number: the
+# virgin polyester footprint is 2.2-6.5 kg CO2e/kg, and a midpoint of 4.35 is a
+# figure no source supports. This column is not that. It is a SUM OVER n
+# SUBSTITUTIONS DIVIDED BY n - one number in, one number out, no range
+# anywhere - and it is the only fair way to compare a two-mutant against a
+# five-mutant, because the sum grows with n by construction.
+#
+# It sits here, as an explicit exception with its reason attached, rather than
+# being renamed to slip past the word list. Dodging a tripwire by rewording is
+# how a tripwire stops working; the list keeps its teeth for everything else.
+INTERVAL_WORD_EXEMPT: frozenset[str] = frozenset({
+    "esm2_per_substitution_mean",
+})
 
 FASTA_WRAP = 60
 
@@ -176,6 +196,7 @@ def render_csv(design: dict) -> str:
             _fmt(c.min_triad_distance_A, 3),
             _fmt(c.burial, 4),
             _fmt(c.esm_score, 5),
+            _fmt(c.esm_score / c.n_mutations, 5),
             _fmt(r["esm_percentile"], 2),
             _fmt(r["fit"], 8),
             _fmt(pt.low, 3),

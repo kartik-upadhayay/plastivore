@@ -28,16 +28,20 @@ import runstatus from './panels/runstatus.js';
 const ROUTES = ['home', 'design', 'results', 'variant', 'validation', 'impact',
   'export', 'library', 'about', 'help'];
 
-// A shortlist a lab could actually work from, and short enough to read on a
-// projector. Fifty rows was not a shortlist; it was the search output with a
-// cut-off, and nobody scrolls to row 38 in a demo.
+// TWENTY, AND THE NUMBER MEANS SOMETHING.
+//
+// Fifty was the search output with a cut-off and nobody scrolled to row 38.
+// Ten read well but threw most of the answer away. Front 1 holds 20-23
+// candidates at the operating points the presets cover, so twenty makes this
+// table ESSENTIALLY THE NON-DOMINATED FRONT rather than an arbitrary slice of
+// it - a sentence that can be said out loud, where "the top ten" is not.
 //
 // This does NOT narrow the search. All 5,979 candidates are still generated,
 // vetoed and sorted; the plot still draws the whole first front from the
 // scatter payload, which is sampled separately and never stride-drops a
 // front-1 point. `top_k` only sets how many rows come back with their carbon
 // intervals attached.
-const TOP_K = 10;
+const TOP_K = 20;
 
 //: The stepper from Image A, screen 2. Each step is also a destination, so the
 //: sidebar never stops being one click to "how do you know this works?".
@@ -197,13 +201,22 @@ async function runDesign(opts) {
   const showProgress = !!(opts && opts.progress);
   if (showProgress) runstatus.start(st.design);
 
+  // Declared out here on purpose: it is assigned inside the try and read
+  // after it, and a `const` in the block would be a ReferenceError at the
+  // navigation below - which `node --check` does not catch, because it is a
+  // scope error rather than a syntax one.
+  let overlayGone = null;
+
   try {
     const d = await api.design({
       top_k: TOP_K,
       gate_token: st.token,
       feedstock: store.feedstockPayload(),
     });
-    if (showProgress) runstatus.finish(d);
+    // Held, not awaited yet: the panels below still need to paint while the
+    // overlay is up, so the results screen is ready the instant it is
+    // uncovered rather than assembling in front of the viewer.
+    overlayGone = showProgress ? runstatus.finish(d) : null;
     const keep = st.selectedVariantId
       && d.variants.some((v) => v.variant_id === st.selectedVariantId);
     store.set({
@@ -245,6 +258,12 @@ async function runDesign(opts) {
   if (opts && opts.navigate && store.get().design) {
     resultsTab = 'Design space';
     paintResultTabs();
+    // WAIT FOR THE SCREEN TO BE CLEAR. The response lands at about 450 ms and
+    // the sequence runs to about 900, so navigating on arrival put the results
+    // page up UNDERNEATH the scrim - you watched it sit there through a
+    // translucent sheet, which made the loading state look like decoration
+    // over a page that had already finished.
+    if (overlayGone) await overlayGone;
     location.hash = '#results';
   }
 }
