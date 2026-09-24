@@ -34,6 +34,11 @@ class ParetoResult:
     knee_index: int | None
     dropped_for_coverage: int
     dropped_reasons: dict[str, int] = field(default_factory=dict)
+    # Distance from the compromise line, NaN off front 1. What the
+    # shortlist is ordered by, and the only quantity that explains why
+    # one non-dominated row sits above another.
+    knee_distance: np.ndarray = field(
+        default_factory=lambda: np.zeros(0, dtype=np.float64))
 
     @property
     def front1_indices(self) -> np.ndarray:
@@ -149,6 +154,48 @@ def crowding_distance(
     return out
 
 
+def knee_distances(
+    objectives: np.ndarray, ranks: np.ndarray, higher_is_better: Sequence[bool]
+) -> np.ndarray:
+    """How far each front-1 point sits from the line joining the extremes.
+
+    NaN off front 1, where the quantity is not defined.
+
+    THIS IS THE NUMBER THAT EXPLAINS THE ORDER, and it used to be computed and
+    thrown away. Every candidate on front 1 is non-dominated - nothing beats it
+    on both objectives at once - so no single column can say why one row is
+    above another, and a table that shows a higher ESM or a higher fit further
+    down reads as arbitrary. It is not arbitrary: the rows are ordered by how
+    close each sits to the best available compromise, and this is that
+    distance.
+
+    Normalised per axis first, so neither objective dominates the geometry
+    purely because of its scale.
+    """
+    out = np.full(objectives.shape[0], np.nan, dtype=np.float64)
+    if objectives.shape[1] != 2:
+        return out
+    front = np.flatnonzero(ranks == 1)
+    if front.size < 3:
+        return out
+
+    obj = _orient(objectives, higher_is_better)[front]
+    lo, hi = obj.min(axis=0), obj.max(axis=0)
+    span = np.where(hi - lo > 0, hi - lo, 1.0)
+    norm = (obj - lo) / span
+
+    order = np.argsort(norm[:, 0])
+    a, b = norm[order[0]], norm[order[-1]]
+    ab = b - a
+    denom = np.hypot(*ab)
+    if denom <= 0:
+        return out
+
+    ap = norm - a
+    out[front] = np.abs(ab[0] * ap[:, 1] - ab[1] * ap[:, 0]) / denom
+    return out
+
+
 def knee_index(
     objectives: np.ndarray, ranks: np.ndarray, higher_is_better: Sequence[bool]
 ) -> int | None:
@@ -160,27 +207,11 @@ def knee_index(
 
     Only defined for two objectives; returns None otherwise.
     """
-    if objectives.shape[1] != 2:
+    d = knee_distances(objectives, ranks, higher_is_better)
+    if not np.any(np.isfinite(d)):
         return None
-    front = np.flatnonzero(ranks == 1)
-    if front.size < 3:
-        return None
+    return int(np.nanargmax(d))
 
-    obj = _orient(objectives, higher_is_better)[front]
-    # Normalise so neither axis dominates the distance purely by scale.
-    lo, hi = obj.min(axis=0), obj.max(axis=0)
-    span = np.where(hi - lo > 0, hi - lo, 1.0)
-    norm = (obj - lo) / span
-
-    order = np.argsort(norm[:, 0])
-    a, b = norm[order[0]], norm[order[-1]]
-    ab = b - a
-    denom = np.hypot(*ab)
-    if denom <= 0:
-        return None
-    ap = norm - a
-    dist = np.abs(ab[0] * ap[:, 1] - ab[1] * ap[:, 0]) / denom
-    return int(front[int(np.argmax(dist))])
 
 
 def pareto(
@@ -203,6 +234,7 @@ def pareto(
 
     ranks = non_dominated_sort(objectives, higher_is_better)
     crowd = crowding_distance(objectives, ranks, higher_is_better)
+    kdist = knee_distances(objectives, ranks, higher_is_better)
     knee = knee_index(objectives, ranks, higher_is_better)
 
     return ParetoResult(
@@ -211,6 +243,7 @@ def pareto(
         n_candidates=int(objectives.shape[0]),
         n_fronts=int(ranks.max()) if ranks.size else 0,
         knee_index=knee,
+        knee_distance=kdist,
         dropped_for_coverage=dropped_for_coverage,
         dropped_reasons=dict(dropped_reasons or {}),
     )
@@ -241,9 +274,39 @@ def select_top_k(result: ParetoResult, k: int) -> np.ndarray:
     Still a suggestion, not an answer. The front is shown precisely because
     the operating point is the user's choice.
     """
+    # SELECTION first, and it is unchanged: front rank, then crowding. That is
+    # what keeps the shortlist spread across the whole trade-off instead of
+    # clustering it near one point.
     order = np.lexsort((-result.crowding, result.ranks))
-    if result.knee_index is None:
-        return order[:k]
-    return np.concatenate(
-        ([result.knee_index], order[order != result.knee_index])
-    )[:k]
+    chosen = order[:k]
+
+    # THE KNEE IS GUARANTEED A PLACE. Crowding decides the rest, and the knee
+    # is an interior point of the front, so it can carry a small crowding
+    # distance and fall off the end of the selection entirely - which is
+    # exactly what happened the moment the old explicit promotion was removed:
+    # the table led with a row whose `is_knee` was false and whose compromise
+    # score was 96, not 100. The point the plot rings has to be in the list
+    # the plot is ringing it on.
+    if result.knee_index is not None and result.knee_index not in chosen:
+        chosen = np.concatenate(([result.knee_index], chosen[: max(0, k - 1)]))
+
+    # THEN ORDER THEM BY SOMETHING A READER CAN SEE.
+    #
+    # Crowding decides which candidates make the list well and explains the
+    # resulting order not at all. Every row on front 1 is non-dominated, so a
+    # table sorted by crowding shows rows further down with a HIGHER ESM or a
+    # HIGHER fit than the one above them, and nothing on screen says why. That
+    # reads as arbitrary, and "arbitrary" is one short step from "hardcoded".
+    #
+    # Distance from the compromise line is the quantity that answers it: the
+    # knee has the largest by definition, so it still leads, and every row
+    # below is further from the best available trade-off than the one above.
+    # A column of it decreases down the table, which is a thing somebody can
+    # point at.
+    d = result.knee_distance
+    if d is None or d.size != result.ranks.size or not np.any(np.isfinite(d)):
+        # No knee - a front of one or two points, or a degenerate axis. Fall
+        # back to the selection order rather than inventing a ranking.
+        return chosen
+    key = np.where(np.isfinite(d), d, -np.inf)
+    return chosen[np.lexsort((-key[chosen], result.ranks[chosen]))]

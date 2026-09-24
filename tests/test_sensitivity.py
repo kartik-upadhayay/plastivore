@@ -286,3 +286,69 @@ def test_plot_precision_tolerates_a_degenerate_axis():
     assert _plot_dp([]) > 0
     assert _plot_dp([0.5, 0.5, 0.5]) > 0
     assert _plot_dp([1.0, 2.0], [7.0, 7.0]) <= 12    # a genuine tie, not a bug
+
+
+# --------------------------------------------------------------------------
+# The column that explains the order
+# --------------------------------------------------------------------------
+
+
+def test_the_compromise_score_falls_all_the_way_down_the_shortlist():
+    """The reason the table is not arbitrary, and it has to be visible.
+
+    Every row is non-dominated, so a row further down can show a HIGHER ESM or
+    a HIGHER fit than the row above it - and with nothing on screen to account
+    for that, the table reads as arbitrary. This is the one figure that
+    decreases monotonically, because the shortlist is sorted by it.
+    """
+    out = run_design("ispetase_wt", FeedstockSpec(), top_k=20)
+    vals = [
+        r["compromise_pct"] for r in out["shortlist"]
+        if r["compromise_pct"] is not None
+    ]
+    assert len(vals) >= 5, "too few front-1 rows to demonstrate anything"
+    assert vals == sorted(vals, reverse=True), (
+        f"compromise must fall down the table, got {[round(v, 1) for v in vals]}"
+    )
+
+
+def test_the_leader_is_the_knee_and_scores_exactly_one_hundred():
+    """100 by construction: it is the distance every other row is scaled by.
+
+    Removing the old explicit promotion once let the knee fall out of the
+    selection entirely - crowding is small at an interior point - and the
+    table led with a row whose `is_knee` was false and whose score was 96.
+    """
+    out = run_design("ispetase_wt", FeedstockSpec(), top_k=20)
+    lead = out["shortlist"][0]
+    assert lead["is_knee"] is True, "the ringed point must lead the table"
+    assert lead["compromise_pct"] == pytest.approx(100.0)
+
+    assert sum(1 for r in out["shortlist"] if r["is_knee"]) == 1
+
+
+def test_a_row_below_may_beat_the_leader_on_a_single_axis():
+    """This is the whole reason the column had to exist.
+
+    If it never happened, the ordering would look obvious and no explanation
+    would be needed. It happens constantly, because that is what a
+    non-dominated front IS.
+    """
+    out = run_design("ispetase_wt", FeedstockSpec(), top_k=20)
+    lead = out["shortlist"][0]
+    below = out["shortlist"][1:]
+    beats_on_one = [
+        r for r in below
+        if r["candidate"].esm_score > lead["candidate"].esm_score
+        or r["fit"] > lead["fit"]
+    ]
+    assert beats_on_one, (
+        "no row beats the leader on either axis, which would make the "
+        "compromise column unnecessary - check the front is really a front"
+    )
+    # ...and none of them beats it on BOTH, which is what front 1 means.
+    for r in beats_on_one:
+        assert not (
+            r["candidate"].esm_score > lead["candidate"].esm_score
+            and r["fit"] > lead["fit"]
+        ), f"{r['variant_id']} dominates the leader; the sort is wrong"

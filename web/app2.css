@@ -997,3 +997,17 @@ button.primary { border-color: var(--accent); }
   margin: 8px 0 0; font-size: 11.5px; line-height: 1.5;
   color: var(--ink-faint); max-width: 64ch;
 }
+
+/* --- the column that explains the order ---------------------------------
+ *
+ * Every row in the shortlist is non-dominated, so a row further down can show
+ * a higher likelihood or a higher fit than the row above it. Without this
+ * column that looks arbitrary. It is the only figure in the table that falls
+ * monotonically, because the table is sorted by it.
+ */
+.compromise { font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.compromise.best { color: var(--accent); font-weight: 600; }
+.compromise .sub {
+  display: block; font-size: 10px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--accent); font-weight: 500;
+}

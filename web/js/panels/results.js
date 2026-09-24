@@ -339,7 +339,24 @@ function table(d, selected) {
         v.boundary_point ? h('span', { class: 'sub' }, 'boundary') : null),
       h('td', { class: 'n' }, fmt.angstrom(v.min_triad_distance_A)),
       h('td', { class: 'n' }, fmt.num(v.burial, 2)),
-      h('td', { class: 'n' }, fmt.interval(v.co2e_per_tonne, { withUnit: false })));
+      h('td', { class: 'n' }, fmt.interval(v.co2e_per_tonne, { withUnit: false })),
+      // THE COLUMN THAT EXPLAINS THE ORDER.
+      //
+      // Every row here is on front 1, so nothing beats it on both objectives
+      // at once - which means a row further down can, and often does, show a
+      // HIGHER ESM or a HIGHER fit than the row above it. With nothing on
+      // screen to account for that, the table reads as arbitrary, and
+      // arbitrary is one step from hardcoded.
+      //
+      // This is how close each candidate sits to the best available
+      // compromise, as a percentage of the knee's own distance. The table is
+      // sorted by it, so it decreases all the way down and can simply be
+      // pointed at.
+      h('td', { class: `n compromise ${v.is_knee ? 'best' : ''}` },
+        typeof v.compromise_pct === 'number'
+          ? fmt.num(v.compromise_pct, 1)
+          : fmt.EMPTY,
+        v.is_knee ? h('span', { class: 'sub' }, 'the knee') : null));
   });
 
   return h('div', {},
@@ -353,8 +370,17 @@ function table(d, selected) {
         h('th', { class: 'n' }, 'front'),
         h('th', { class: 'n' }, 'min Cα–Cα to triad'),
         h('th', { class: 'n' }, 'burial'),
-        h('th', { class: 'n' }, 'kg CO₂e/t'))),
+        h('th', { class: 'n' }, 'kg CO₂e/t'),
+        h('th', { class: 'n' }, 'compromise'))),
       h('tbody', {}, rows)),
+    h('p', { class: 'small faint' },
+      h('b', {}, 'Every row is non-dominated. '),
+      'Nothing here beats anything else on both objectives at once, which is '
+      + 'why a row below can show a higher likelihood or a higher fit than the '
+      + 'row above it. ', h('b', {}, 'Compromise'), ' is what orders them: how '
+      + 'close each sits to the best available trade-off, as a percentage of '
+      + 'the leader’s. It is the point ringed on the plot, and it is the '
+      + 'only column that falls all the way down.'),
     h('p', { class: 'small faint' },
       'Click a row to select it; click the variant id to open its detail. ',
       'The stability axis is a ', h('b', {}, 'proxy in arbitrary units'),
