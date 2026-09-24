@@ -99,16 +99,18 @@ export function renderWhy() {
       + 'anyone chose.',
     ],
     [
-      v.is_knee
-        ? 'It is the knee of that front, which is why it leads.'
-        : 'It leads on spread, not on the knee.',
-      v.is_knee
-        ? 'Of those, it sits furthest from the line joining the two extremes — '
-          + 'the best available compromise rather than the most lopsided choice. '
-          + 'That is the whole selection rule, and it is the point ringed on the '
-          + 'trade-off plot.'
-        : 'Front 1 is too small to have a knee here, so the shortlist falls back '
-          + 'to spreading across the front by crowding distance.',
+      'It is the closest thing to best-on-both.',
+      `Balance ${fmt.num(v.balance_pct, 1)} out of 100, where 100 would be `
+      + 'best on the likelihood axis and the feedstock axis at the same time — '
+      + 'a point no real candidate reaches — and 50 is a candidate as far from '
+      + 'that ideal as from its opposite. Every row below scores lower, and '
+      + 'that is the order of the table.'
+      + (v.is_knee
+        ? ' It is also the knee: the sharpest corner of the trade-off, and the '
+          + 'point ringed on the plot.'
+        : ' The knee — the sharpest corner of the trade-off — is ringed on the '
+          + 'plot separately. It is a different question from which single row '
+          + 'should be first, and here they are different rows.'),
     ],
     [
       'Evolution tolerates these substitutions.',
@@ -353,8 +355,8 @@ function table(d, selected) {
       // sorted by it, so it decreases all the way down and can simply be
       // pointed at.
       h('td', { class: `n compromise ${v.is_knee ? 'best' : ''}` },
-        typeof v.compromise_pct === 'number'
-          ? fmt.num(v.compromise_pct, 1)
+        typeof v.balance_pct === 'number'
+          ? fmt.num(v.balance_pct, 1)
           : fmt.EMPTY,
         v.is_knee ? h('span', { class: 'sub' }, 'the knee') : null));
   });
@@ -371,16 +373,17 @@ function table(d, selected) {
         h('th', { class: 'n' }, 'min Cα–Cα to triad'),
         h('th', { class: 'n' }, 'burial'),
         h('th', { class: 'n' }, 'kg CO₂e/t'),
-        h('th', { class: 'n' }, 'compromise'))),
+        h('th', { class: 'n' }, 'balance'))),
       h('tbody', {}, rows)),
     h('p', { class: 'small faint' },
       h('b', {}, 'Every row is non-dominated. '),
-      'Nothing here beats anything else on both objectives at once, which is '
-      + 'why a row below can show a higher likelihood or a higher fit than the '
-      + 'row above it. ', h('b', {}, 'Compromise'), ' is what orders them: how '
-      + 'close each sits to the best available trade-off, as a percentage of '
-      + 'the leader’s. It is the point ringed on the plot, and it is the '
-      + 'only column that falls all the way down.'),
+      'Nothing in this table beats anything else on both objectives at once — '
+      + 'which is why a row below can show a higher likelihood or a higher fit '
+      + 'than the row above it. ', h('b', {}, 'Balance'), ' is what orders '
+      + 'them: 100 would be best on both axes at the same time, which no real '
+      + 'candidate reaches, and 50 is a candidate as far from that ideal as it '
+      + 'is from its opposite. It falls all the way down, because the table is '
+      + 'sorted by it.'),
     h('p', { class: 'small faint' },
       'Click a row to select it; click the variant id to open its detail. ',
       'The stability axis is a ', h('b', {}, 'proxy in arbitrary units'),

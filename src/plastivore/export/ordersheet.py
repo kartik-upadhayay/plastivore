@@ -303,10 +303,16 @@ def build_manifest(
             "first_shell_flagged": vet.first_shell,
         },
         "selection_rule": (
-            "PV-001 is the KNEE of front 1: the point furthest from the line "
-            "joining the two extremes, i.e. the best available trade-off "
-            "rather than the best score on either axis alone. The remaining "
-            "rows are spread across front 1 by crowding distance."
+            "Every row is on FRONT 1: non-dominated, meaning nothing else "
+            "beats it on both objectives at once. Rows are ordered by "
+            "closeness to the ideal point (Hwang and Yoon's TOPSIS "
+            "coefficient), where 1.0 would be best on both axes "
+            "simultaneously - unreachable by any real candidate - and 0.5 is "
+            "a candidate as far from that ideal as from its opposite. "
+            "Nothing from front 2 or below appears here. The KNEE, the "
+            "sharpest corner of the trade-off, is flagged where it falls; it "
+            "is a suggestion about shape rather than a ranking, so it is not "
+            "always the first row."
         ),
         "fit_axis": design["fit_axis"],
         "ranking_sensitivity": design["ranking_sensitivity"],

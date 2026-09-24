@@ -293,25 +293,23 @@ def run_design(
     )
     chosen = select_top_k(res, top_k)
 
-    # THE NUMBER THAT EXPLAINS THE ORDER, scaled so the knee reads 100.
+    # THE NUMBER THAT EXPLAINS THE ORDER , scaled 0-100.
     #
-    # Every row on front 1 is non-dominated, so a reader sees rows further
-    # down the table with a higher ESM or a higher fit than the one above and
-    # has nothing on screen to explain it. This is that explanation: how close
-    # each candidate sits to the best available compromise, as a percentage of
-    # the knee's own distance. It decreases down the table by construction,
-    # because the table is sorted by it.
+    # Closeness to the ideal point: 100 would be best on BOTH objectives at
+    # once, which no real candidate reaches, and 50 is a point as far from
+    # that ideal as it is from its opposite. The shortlist is sorted by it, so
+    # it falls all the way down the table.
     #
-    # NaN off front 1 - the quantity is defined against front 1's extremes and
-    # means nothing without them. Reported as None rather than as a zero that
-    # would look like a measurement.
-    kd = res.knee_distance
-    kd_max = float(np.nanmax(kd)) if np.any(np.isfinite(kd)) else 0.0
+    # It replaced distance-from-the-knee-line, which was exact and read as
+    # broken: both ends of the front sit ON that line, so the column went 89,
+    # then 0, with nothing in between. A ranking column that hits zero looks
+    # like a bug whatever the geometry says.
+    cl = res.closeness
 
-    def _compromise(i: int) -> float | None:
-        if kd.size != len(candidates) or not np.isfinite(kd[i]) or kd_max <= 0:
+    def _balance(i: int) -> float | None:
+        if cl.size != len(candidates) or not np.isfinite(cl[i]):
             return None
-        return 100.0 * float(kd[i]) / kd_max
+        return 100.0 * float(cl[i])
 
     _stage("non-dominated sort")
 
@@ -348,7 +346,7 @@ def run_design(
                 "co2e_annual": annual,
                 # bool(), because `idx` is a numpy integer and the comparison
                 # yields numpy.bool_ - which is not a JSON type.
-                "compromise_pct": _compromise(idx),
+                "balance_pct": _balance(idx),
                 "is_knee": bool(
                     res.knee_index is not None and idx == res.knee_index
                 ),

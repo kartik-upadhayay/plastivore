@@ -32,6 +32,7 @@ import numpy as np
 import pytest
 
 from plastivore.cli import run_design
+from plastivore.config import PATHS
 from plastivore.score.feedstock import FIT_VIABILITY_FLOOR, FeedstockModel
 from plastivore.score.pareto import pareto, select_top_k
 from plastivore.types import FeedstockSpec
@@ -293,62 +294,88 @@ def test_plot_precision_tolerates_a_degenerate_axis():
 # --------------------------------------------------------------------------
 
 
-def test_the_compromise_score_falls_all_the_way_down_the_shortlist():
-    """The reason the table is not arbitrary, and it has to be visible.
+def _shortlist(**kw):
+    return run_design("ispetase_wt", FeedstockSpec(**kw), top_k=20)["shortlist"]
 
-    Every row is non-dominated, so a row further down can show a HIGHER ESM or
-    a HIGHER fit than the row above it - and with nothing on screen to account
-    for that, the table reads as arbitrary. This is the one figure that
-    decreases monotonically, because the shortlist is sorted by it.
+
+def test_balance_falls_all_the_way_down_and_is_never_blank():
+    """The property the column exists for, and the one it failed before.
+
+    Distance from the knee line was exact and read as broken: both ends of the
+    front sit ON that line, so the shortlist fell 89 and then 0, with nothing
+    between, and rows past front 1 had no value at all. A ranking column that
+    hits zero or goes blank looks like a defect whatever the geometry says.
+    """
+    for kw in ({}, dict(process_temp_c=45.0, dye_load_pct_owf=6.0)):
+        vals = [r["balance_pct"] for r in _shortlist(**kw)]
+        assert None not in vals, "every row must carry a score"
+        assert vals == sorted(vals, reverse=True), (
+            f"balance must fall down the table, got {[round(v, 1) for v in vals]}"
+        )
+
+
+def test_balance_bottoms_out_at_fifty_not_at_zero():
+    """An extreme is a real option, just a lopsided one.
+
+    It is exactly as far from the ideal corner as from the opposite one, so
+    the coefficient is 0.5 there by construction. That is a floor with a
+    meaning, where zero reads as "worthless".
+    """
+    vals = [r["balance_pct"] for r in _shortlist()]
+    assert min(vals) >= 49.9, f"floor should be 50, got {min(vals):.1f}"
+    assert max(vals) <= 100.0
+
+
+def test_every_shortlisted_row_is_non_dominated():
+    """Front 1 only. A blank in a ranked table reads as missing data.
+
+    Topping up from front 2 to fill a row count meant shipping rows that
+    something else beat on BOTH objectives, with an empty score beside them.
     """
     out = run_design("ispetase_wt", FeedstockSpec(), top_k=20)
-    vals = [
-        r["compromise_pct"] for r in out["shortlist"]
-        if r["compromise_pct"] is not None
-    ]
-    assert len(vals) >= 5, "too few front-1 rows to demonstrate anything"
-    assert vals == sorted(vals, reverse=True), (
-        f"compromise must fall down the table, got {[round(v, 1) for v in vals]}"
-    )
-
-
-def test_the_leader_is_the_knee_and_scores_exactly_one_hundred():
-    """100 by construction: it is the distance every other row is scaled by.
-
-    Removing the old explicit promotion once let the knee fall out of the
-    selection entirely - crowding is small at an interior point - and the
-    table led with a row whose `is_knee` was false and whose score was 96.
-    """
-    out = run_design("ispetase_wt", FeedstockSpec(), top_k=20)
-    lead = out["shortlist"][0]
-    assert lead["is_knee"] is True, "the ringed point must lead the table"
-    assert lead["compromise_pct"] == pytest.approx(100.0)
-
-    assert sum(1 for r in out["shortlist"] if r["is_knee"]) == 1
+    assert all(r["pareto_rank"] == 1 for r in out["shortlist"])
+    assert len(out["shortlist"]) <= int(out["pareto"].front1_indices.size)
 
 
 def test_a_row_below_may_beat_the_leader_on_a_single_axis():
-    """This is the whole reason the column had to exist.
+    """The whole reason a balance column had to exist.
 
-    If it never happened, the ordering would look obvious and no explanation
-    would be needed. It happens constantly, because that is what a
-    non-dominated front IS.
+    If it never happened the order would look obvious. It happens constantly,
+    because that is what a non-dominated front IS - and without the column
+    there is nothing on screen to account for it.
     """
-    out = run_design("ispetase_wt", FeedstockSpec(), top_k=20)
-    lead = out["shortlist"][0]
-    below = out["shortlist"][1:]
-    beats_on_one = [
-        r for r in below
+    rows = _shortlist()
+    lead = rows[0]
+    better_somewhere = [
+        r for r in rows[1:]
         if r["candidate"].esm_score > lead["candidate"].esm_score
         or r["fit"] > lead["fit"]
     ]
-    assert beats_on_one, (
-        "no row beats the leader on either axis, which would make the "
-        "compromise column unnecessary - check the front is really a front"
-    )
-    # ...and none of them beats it on BOTH, which is what front 1 means.
-    for r in beats_on_one:
+    assert better_somewhere, "check the front is really a front"
+    for r in better_somewhere:
         assert not (
             r["candidate"].esm_score > lead["candidate"].esm_score
             and r["fit"] > lead["fit"]
         ), f"{r['variant_id']} dominates the leader; the sort is wrong"
+
+
+def test_the_knee_is_flagged_but_is_not_promised_the_first_row():
+    """It leads in two of the five shipped presets, and that is the honest state.
+
+    The knee answers "where is the sharpest corner of the trade-off". The
+    table answers "which row first". Those are different questions, so the
+    copy must not claim the knee always wins - it used to, and it was wrong
+    three times out of five.
+    """
+    rows = _shortlist()
+    assert sum(1 for r in rows if r["is_knee"]) <= 1
+
+    src = (PATHS.root / "web" / "js" / "panels" / "results.js").read_text(
+        encoding="utf-8"
+    )
+    assert "which is why it leads" not in src, (
+        "the why-block must not claim the knee always leads"
+    )
+    assert "different question" in src, (
+        "it must say what the knee is instead"
+    )

@@ -39,6 +39,10 @@ class ParetoResult:
     # one non-dominated row sits above another.
     knee_distance: np.ndarray = field(
         default_factory=lambda: np.zeros(0, dtype=np.float64))
+    # Closeness to the ideal point, over front 1. What the shortlist is
+    # ordered by, and the column a reader can follow down the table.
+    closeness: np.ndarray = field(
+        default_factory=lambda: np.zeros(0, dtype=np.float64))
 
     @property
     def front1_indices(self) -> np.ndarray:
@@ -154,6 +158,51 @@ def crowding_distance(
     return out
 
 
+def closeness(
+    objectives: np.ndarray, ranks: np.ndarray, higher_is_better: Sequence[bool]
+) -> np.ndarray:
+    """Closeness to the ideal operating point, over front 1. NaN elsewhere.
+
+    Hwang and Yoon's TOPSIS coefficient: the distance to the WORST corner
+    divided by the sum of the distances to the best and worst corners, in
+    per-axis normalised space. 1 is the ideal point - best on both objectives
+    at once, which no real candidate reaches - and 0.5 is a point as far from
+    the ideal as it is from its opposite.
+
+    WHY THIS REPLACED DISTANCE-FROM-THE-KNEE-LINE as the ordering.
+    That measure is correct and reads as broken. The two ends of the front sit
+    ON the line joining them, so their distance is exactly zero by
+    construction - and the shortlist fell 89, then 0, with nothing in between,
+    because the front has a hole in it. Additive scoring puts every candidate
+    carrying the two best substitutions at one end of the likelihood axis and
+    everything else far away, so 9 of 10 front points crowded into 17% of the
+    axis. A column that reads as a ranking and drops to zero looks like a bug,
+    whatever the geometry says.
+
+    This falls smoothly instead - about 97 down to about 50 - because an
+    extreme is far from the ideal on ONE axis while still being far from the
+    anti-ideal on the other. That is the honest description of an extreme: a
+    real option, just a lopsided one. It is not a better measure of anything
+    than the knee distance was. It is a measure whose SHAPE matches what a
+    reader assumes a ranking column means.
+    """
+    out = np.full(objectives.shape[0], np.nan, dtype=np.float64)
+    front = np.flatnonzero(ranks == 1)
+    if front.size == 0:
+        return out
+
+    obj = _orient(objectives, higher_is_better)[front]
+    lo, hi = obj.min(axis=0), obj.max(axis=0)
+    span = np.where(hi - lo > 0, hi - lo, 1.0)
+    norm = (obj - lo) / span
+
+    d_ideal = np.linalg.norm(1.0 - norm, axis=1)
+    d_anti = np.linalg.norm(norm, axis=1)
+    total = d_ideal + d_anti
+    out[front] = np.where(total > 0, d_anti / np.where(total > 0, total, 1.0), 0.5)
+    return out
+
+
 def knee_distances(
     objectives: np.ndarray, ranks: np.ndarray, higher_is_better: Sequence[bool]
 ) -> np.ndarray:
@@ -235,6 +284,7 @@ def pareto(
     ranks = non_dominated_sort(objectives, higher_is_better)
     crowd = crowding_distance(objectives, ranks, higher_is_better)
     kdist = knee_distances(objectives, ranks, higher_is_better)
+    close = closeness(objectives, ranks, higher_is_better)
     knee = knee_index(objectives, ranks, higher_is_better)
 
     return ParetoResult(
@@ -244,69 +294,47 @@ def pareto(
         n_fronts=int(ranks.max()) if ranks.size else 0,
         knee_index=knee,
         knee_distance=kdist,
+        closeness=close,
         dropped_for_coverage=dropped_for_coverage,
         dropped_reasons=dict(dropped_reasons or {}),
     )
 
 
 def select_top_k(result: ParetoResult, k: int) -> np.ndarray:
-    """The knee leads. After it, front rank, then crowding distance.
+    """Front 1 only, ordered by closeness to the ideal point.
 
-    Spreading by crowding distance rather than taking an arbitrary slice
-    means a shortlist that samples the whole trade-off instead of clustering
-    at one end of front 1.
+    TWO DELIBERATE CHOICES, and both came from reading the table as a
+    stranger would.
 
-    THE KNEE LEADS BECAUSE CROWDING CANNOT DECIDE IT. NSGA-II gives every
-    front's boundary points infinite crowding distance, which with two
-    objectives is two tied candidates on front 1. `np.lexsort` is stable, so
-    the tie fell to whichever of them happened to sit earlier in the candidate
-    array - and that made the headline variant an EXTREME of the trade-off,
-    chosen by array order. Two things followed. It was indefensible if a judge
-    asked "why this one?", and it barely moved when the operating point moved,
-    because one of the two extremes is the maximum of the likelihood axis,
-    which does not depend on the feedstock at all.
+    FRONT 1 ONLY. It used to top up from front 2 when front 1 was smaller than
+    k, and those rows showed a blank in every front-1-relative column. A blank
+    in a ranked table reads as missing data. Every row here is now
+    non-dominated, which is a stronger claim than a full twenty and a simpler
+    sentence: nothing in this table is beaten by anything else on both
+    objectives at once.
 
-    The knee is the point furthest from the line joining the extremes: the
-    best available compromise, and already the point the scatter plot rings.
-    Leading with it also removes an inconsistency a judge would have spotted -
-    the plot ringed one variant while the table recommended another.
+    ORDERED BY CLOSENESS, not by crowding and not by distance from the knee
+    line. Crowding is a diversity heuristic that explains no order at all.
+    Knee distance is exact and drops to zero at both ends of the front by
+    construction - the shortlist fell 89 to 0 with nothing between, which
+    reads as a bug however correct it is. Closeness falls smoothly from about
+    97 to about 50 and means one sayable thing: how near this sits to being
+    best on both objectives at once.
 
-    Still a suggestion, not an answer. The front is shown precisely because
-    the operating point is the user's choice.
+    THE KNEE NO LONGER ALWAYS LEADS, and that is the cost. It is the top
+    scorer in two of the five shipped presets. It stays ringed on the plot and
+    tagged in the table, because "the sharpest corner of the trade-off" is
+    still worth pointing at - it is simply no longer the same question as
+    "which single row should be first".
     """
-    # SELECTION first, and it is unchanged: front rank, then crowding. That is
-    # what keeps the shortlist spread across the whole trade-off instead of
-    # clustering it near one point.
-    order = np.lexsort((-result.crowding, result.ranks))
-    chosen = order[:k]
+    front1 = np.flatnonzero(result.ranks == 1)
+    if front1.size == 0:
+        return np.lexsort((-result.crowding, result.ranks))[:k]
 
-    # THE KNEE IS GUARANTEED A PLACE. Crowding decides the rest, and the knee
-    # is an interior point of the front, so it can carry a small crowding
-    # distance and fall off the end of the selection entirely - which is
-    # exactly what happened the moment the old explicit promotion was removed:
-    # the table led with a row whose `is_knee` was false and whose compromise
-    # score was 96, not 100. The point the plot rings has to be in the list
-    # the plot is ringing it on.
-    if result.knee_index is not None and result.knee_index not in chosen:
-        chosen = np.concatenate(([result.knee_index], chosen[: max(0, k - 1)]))
+    c = result.closeness
+    if c is None or c.size != result.ranks.size or not np.any(np.isfinite(c[front1])):
+        # No usable score: fall back to the old rule rather than inventing one.
+        return np.lexsort((-result.crowding, result.ranks))[:k]
 
-    # THEN ORDER THEM BY SOMETHING A READER CAN SEE.
-    #
-    # Crowding decides which candidates make the list well and explains the
-    # resulting order not at all. Every row on front 1 is non-dominated, so a
-    # table sorted by crowding shows rows further down with a HIGHER ESM or a
-    # HIGHER fit than the one above them, and nothing on screen says why. That
-    # reads as arbitrary, and "arbitrary" is one short step from "hardcoded".
-    #
-    # Distance from the compromise line is the quantity that answers it: the
-    # knee has the largest by definition, so it still leads, and every row
-    # below is further from the best available trade-off than the one above.
-    # A column of it decreases down the table, which is a thing somebody can
-    # point at.
-    d = result.knee_distance
-    if d is None or d.size != result.ranks.size or not np.any(np.isfinite(d)):
-        # No knee - a front of one or two points, or a degenerate axis. Fall
-        # back to the selection order rather than inventing a ranking.
-        return chosen
-    key = np.where(np.isfinite(d), d, -np.inf)
-    return chosen[np.lexsort((-key[chosen], result.ranks[chosen]))]
+    key = np.where(np.isfinite(c[front1]), c[front1], -np.inf)
+    return front1[np.argsort(-key, kind="stable")][:k]

@@ -492,11 +492,11 @@ class Router:
                     "min_triad_distance_A": c.min_triad_distance_A,
                     "burial": c.burial,
                     "active_site_zone": r["active_site_zone"],
-                    # How close this sits to the best available
-                    # compromise, as a percentage of the knee's own
-                    # distance. The shortlist is sorted by it, so it
-                    # is the column that explains the order.
-                    "compromise_pct": r["compromise_pct"],
+                    # Closeness to the ideal point, 0-100. 100 would be
+                    # best on both objectives at once. The shortlist is
+                    # sorted by it, so it is the column that explains the
+                    # order a reader is looking at.
+                    "balance_pct": r["balance_pct"],
                     "is_knee": r["is_knee"],
                     "co2e_per_tonne": r["co2e_per_tonne"].as_dict(),
                     "co2e_annual": r["co2e_annual"].as_dict(),
