@@ -454,7 +454,13 @@ function caveats(list) {
     h('ol', {}, h('li', { class: 'first' }, first)),
     rest.length
       ? more(`The other ${fmt.count(rest.length)}, in full`,
-        h('ol', { start: '2' }, rest.map((c) => h('li', {}, c))),
+        // NUMBERED FROM 1, NOT FROM 2.
+        //
+        // These were numbered 2-13 to continue from the caveat shown above,
+        // which is defensible and reads as a mistake: the heading says
+        // "the other 12" and the list ends at 13. The heading already says
+        // how many there are, so the list is its own list.
+        h('ol', {}, rest.map((c) => h('li', {}, c))),
         h('p', { class: 'small faint' },
           'Emitted by the server with the result, not written into the page. '
           + 'The renderer refuses to draw a shortlist that arrives without them.'))

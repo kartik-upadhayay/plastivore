@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img"
+     aria-label="Plastivore mark: a polymer chain with one fragment cleaved off">
+  <title>Plastivore</title>
+  <!-- A CHAIN, AND THE PIECE THE ENZYME TOOK OFF.
+       Two green corners hold the backbone. The third stroke is the same
+       weight and the same length as an arm, lying on the upper corner's own
+       axis past a clear break - so it reads as a piece that WAS attached,
+       rather than as a speck beside the mark.
+
+       THE GAPS ARE THE DESIGN, and they are sized for 16px. Earlier drafts
+       used a heavier stroke and tighter spacing: the forms merged into a
+       rounded rectangle that said nothing at 26px and less at favicon size.
+       A version built as a single S read as a question mark, which is a
+       worse thing for a logo to say than nothing.
+
+       The 14-degree tilt is the one piece of energy in an otherwise square
+       mark, and it is what carries the diagonal of Kartik's artwork.
+
+       Redrawn as SVG rather than shipped as the supplied PNG: that file is
+       the full lockup on a white square, so at 26px its wordmark turns to
+       mush and its background sits as a white block on the dark nav. A UI
+       mark has to be the symbol alone, on transparency, crisp at every size.
+       This is the version for the DARK nav: deep green on near-black is invisible, so the mark is drawn in white with the fragment in a muted sage that still reads as detached. -->
+  <g transform="rotate(-14 60 60)" fill="none" stroke-width="12"
+     stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 50 26 H 84 V 56" stroke="#ffffff"/>
+    <path d="M 70 94 H 36 V 64" stroke="#ffffff"/>
+    <path d="M 84 72 V 100" stroke="#7f9b8d"/>
+  </g>
+</svg>

@@ -18,7 +18,8 @@ why none of it is here.
 | `web/assets/fibre-macro.webp` | **Generated**, same. | The framing card on the feedstock screen, and the About column |
 | `web/assets/waste-yard.webp` | **Generated**, same. **It is not a photograph of Panipat or of any other named site**, and the caption on the page says so. | The Impact banner |
 | `web/assets/yarn-end.webp` | **Generated**, same. | The Library banner |
-| `web/assets/logo-mark.svg` | **Drawn by hand as SVG**, from Kartik's logo artwork (Image C). | Sidebar, top nav, favicon |
+| `web/assets/logo-mark.svg` | **Drawn by hand as SVG**, from Kartik's logo artwork. | Sidebar, order-sheet letterhead, favicon |
+| `web/assets/logo-mark-light.svg` | The same paths, drawn in white. | Top nav only — deep green on near-black is invisible |
 
 **Every one is captioned `illustrative` on the page**, and the About screen
 carries a line saying the imagery is generated rather than photographed. They
@@ -30,6 +31,18 @@ of a named site"* — because it is the one image a viewer might reasonably
 take for documentary evidence of Panipat. The concept note makes specific
 claims about Panipat's scale, and an invented aerial sitting beside them would
 read as their evidence. It is not.
+
+### Why the mark is redrawn rather than the supplied PNG
+
+The artwork we were given is the full lockup — symbol, wordmark and tagline on
+a white square. That is a deck asset. At 26 px in the sidebar its wordmark
+turns to mush, and its white background sits as a white block on the dark nav.
+
+A UI mark has to be the symbol alone, on transparency, crisp from 16 px up, and
+recolourable for a dark surface. So the symbol is redrawn as SVG: two green
+corners holding the backbone, and a third stroke of the same weight and length
+lying on the upper corner's axis past a clear break — the piece the enzyme took
+off. Nothing is shipped that we do not own.
 
 ### Why generated rather than photographed
 
