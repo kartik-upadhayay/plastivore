@@ -47,3 +47,21 @@ ProteinMPNN/colab_notebooks/
 ProteinMPNN/examples/
 ProteinMPNN/inputs/
 ProteinMPNN/outputs/
+
+# --- Private preparation material: briefing PDF and relocated non-project files ---
+# Not a deliverable. Never part of what is shown or shipped.
+_prep/
+
+# --- Not part of the runnable project ---
+# The deck, the briefing context pack and the launch-video output are
+# submission collateral, not code. The repository is what someone clones
+# and runs; these are shared separately.
+docs/product/deck/
+PLASTIVORE-BRIEFING.md
+brag-output-*/
+docs/SHIP-CHECKLIST.md
+
+# --- Tooling / session noise ---
+.Rhistory
+.playwright-mcp/
+.pytest_cache/
