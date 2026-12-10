@@ -341,7 +341,7 @@ def test_root_serves_something_useful_before_the_ui_exists(server):
 
 def test_static_path_traversal_is_refused(server):
     _srv, port, _state = server
-    status, _b, _h = call(port, "GET", "/../CLAUDE.md")
+    status, _b, _h = call(port, "GET", "/../pyproject.toml")
     assert status in (403, 404)
 
 

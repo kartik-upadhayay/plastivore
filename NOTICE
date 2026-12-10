@@ -1,7 +1,8 @@
 PLASTIVORE — THIRD-PARTY NOTICES
 ================================
 
-PLASTIVORE itself is MIT licensed; see LICENSE.
+PLASTIVORE itself is all rights reserved; see LICENSE. The third-party
+components below keep their own licences.
 
 This file is the complete inventory of everything PLASTIVORE bundles,
 vendors, or loads at runtime, with the exact version or pin used. It is

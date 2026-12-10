@@ -25,7 +25,7 @@ non-default index. That is not a thing to discover on the day.
 
 **Default if unanswered.** Assume permitted, because the alternative is not
 survivable, **and** rehearse the story for being asked: the repository is
-MIT-licensed, the environment is reproducible from `requirements.lock.txt`,
+public, the environment is reproducible from `requirements.lock.txt`,
 every weight file has a recorded source, and every vendored asset is pinned by
 sha256 in a manifest.
 

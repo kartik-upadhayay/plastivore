@@ -615,7 +615,7 @@ deduplication in CURATION-NOTES.md rests on.
 ## D-025 — 2026-09-18 — Three planning facts corrected by running the code
 
 Phase 2 ran the models for the first time. Three statements that had been
-propagated through `CLAUDE.md`, `memory/`, and `docs/science/` turned out to
+propagated through `memory/` and `docs/science/` turned out to
 be wrong. They are corrected in place and recorded here rather than quietly
 fixed, because two of them are things the project says out loud.
 

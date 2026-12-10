@@ -1,7 +1,7 @@
 # STATE
 
 **Rewritten every session. This is the handover.** If you are a new session,
-read `../CLAUDE.md`, then this file, then start at "Next action".
+read this file, then start at "Next action".
 
 Last updated: **2026-09-18** — **Phases 0-6 complete. 235 tests pass.
 The interface is built to Image A and verified in a real browser.**
@@ -19,11 +19,11 @@ The interface is built to Image A and verified in a real browser.**
 | Phase | State |
 |---|---|
 | 0 — Repo and freeze | **done** |
-| 1 — Foundation | **done**, `702fcad` |
-| 2 — Models | **done**, `8cf482c` |
-| 3 — Spine green | **done**, `9e1f4ee` |
-| 4 — The gate | **done**, `f6e1ffb` |
-| 5 — Server | **done**, `14718a3` |
+| 1 — Foundation | **done**, `00d01ac` |
+| 2 — Models | **done**, `9d3ed80` |
+| 3 — Spine green | **done**, `f02a624` |
+| 4 — The gate | **done**, `534ea21` |
+| 5 — Server | **done**, `a9bed79` |
 | 6 — **Frontend** | **done**, rebuilt to Image A, 235 tests |
 | 7 — Artefact (export) | **next** |
 | 8 — Hardening | not started |

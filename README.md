@@ -124,7 +124,6 @@ documented in [memory/ENVIRONMENT.md](memory/ENVIRONMENT.md).
 
 | Path | |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | Operating contract: non-negotiables, environment facts, never-do list |
 | [docs/architecture/](docs/architecture/) | Overview, module contracts, schemas, **the live/cached boundary**, API, frontend, ADRs |
 | [docs/product/](docs/product/) | PRD, demo script, **honesty charter**, acceptance criteria |
 | [docs/science/](docs/science/) | Scaffold curation, **benchmark protocol**, validation method, LCA method, **limitations** |
@@ -160,7 +159,8 @@ interface.
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE).
+Copyright (c) 2026 Kartik Upadhayay (Team Argus). All rights reserved. This code is public
+for viewing and evaluation only; see [LICENSE](LICENSE). Please ask before reusing any part of it.
 
 Third-party components, versions and pins are inventoried in
 [NOTICE](NOTICE): ProteinMPNN (MIT), ESM-2 (MIT), 3Dmol.js (BSD-3-Clause).

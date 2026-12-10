@@ -1,6 +1,6 @@
 """PLASTIVORE - an AI enzyme-design engine for non-recyclable textile waste.
 
-Read CLAUDE.md, then memory/STATE.md, before changing anything here.
+Read memory/STATE.md before changing anything here.
 
 Two rules this package exists to enforce, both of them mechanical rather than
 conventional:

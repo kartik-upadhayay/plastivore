@@ -31,7 +31,7 @@ desktop.ini
 !ProteinMPNN/**/*.pt
 
 # --- Planning handoffs: internal, deliberately NOT committed ---
-# Their substance is distilled into CLAUDE.md and memory/ (PROJECT, ENVIRONMENT,
+# Their substance is distilled into memory/ (PROJECT, ENVIRONMENT,
 # DECISIONS, GLOSSARY, OPEN-QUESTIONS), which is what Phase 0 step 1 was for.
 # They also carry internal strategy and confidence assessments that have no
 # place in a repository a judge may read.

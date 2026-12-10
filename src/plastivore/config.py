@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 #: Markers that identify the repository root.
-_ROOT_MARKERS = ("pyproject.toml", "CLAUDE.md", ".git")
+_ROOT_MARKERS = ("pyproject.toml", ".git")
 
 
 def find_repo_root(start: Path | None = None) -> Path:
