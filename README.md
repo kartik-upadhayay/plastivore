@@ -2,6 +2,8 @@
 
 **An AI enzyme-design engine for the textile waste that cannot be recycled.**
 
+![PLASTIVORE's four stages and the count of enzyme variants proposed and ranked](docs/screenshot.jpg)
+
 Team **Argus** · Greenovators Hackathon 2026 · theme: Net Zero AI Architecture
 
 ---
